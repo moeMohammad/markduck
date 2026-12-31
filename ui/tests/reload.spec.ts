@@ -248,3 +248,16 @@ test("a missing picture shows its description, and the picture once it is there"
   await expect(boxes).toHaveCount(0);
   await expect.poll(() => page.locator(".doc img").first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
 });
+
+test("near the end, a wider window does not move the reader to the end", async ({ start }) => {
+  const page = await start({ documents: [{ ...long(40), position: { line: 251, offset: 4 } }] });
+  const place = () => topOf(page, '[data-sourcepos^="251:"]');
+  expectSamePlace(await place(), -4);
+  await page.setViewportSize({ width: 260, height: 600 });
+  await expect.poll(place).toBeCloseTo(-4, -1);
+  // The text is now far shorter than the old scroll position.
+  await page.setViewportSize({ width: 1200, height: 600 });
+  await expect.poll(place).toBeCloseTo(-4, -1);
+  await page.waitForTimeout(150);
+  expect((await calls(page, "save_position")).at(-1)!.args.position.line).toBe(251);
+});

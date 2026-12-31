@@ -7,6 +7,7 @@ import { runFrom } from "./commands";
 import { mountContextMenu } from "./contextmenu";
 import { accept, activate, fetchDocument, redecorate } from "./document";
 import { mountFind } from "./find";
+import { beginFirstFrame } from "./firstframe";
 import { mountLinks } from "./links";
 import { mountMenu, onReaderScroll } from "./menu";
 import { markCurrent, mountOutline } from "./outline";
@@ -88,8 +89,10 @@ async function start(): Promise<void> {
   applyTextSize();
   startup.documents.forEach(accept);
   const first = findTab(startup.active ?? -1) ?? state.tabs.find((tab) => tab.doc);
-  if (first && !state.active) activate(first);
-  else if (!first) showEmpty();
+  if (first?.doc && !state.active) {
+    beginFirstFrame(first.doc);
+    activate(first);
+  } else if (!first) showEmpty();
   publish("settings");
   void api.mark("text-in-page");
   await attempt(api.painted());

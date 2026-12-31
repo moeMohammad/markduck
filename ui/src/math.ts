@@ -2,7 +2,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import { pause } from "./dom";
 import { isTypeset, rememberSource } from "./sources";
-import { expansions, isTooLong } from "./texlimits";
+import { expansions, isTooMuch } from "./texlimits";
 
 /** Formulas slower than `SLOW` ms may take this much time per pass; what is left then stays source. */
 const SLOW = 50;
@@ -11,7 +11,7 @@ const SLOW_TOTAL = 2000;
 function render(element: HTMLElement): void {
   const tex = element.textContent ?? "";
   rememberSource(element, tex);
-  if (isTooLong(tex)) return;
+  if (isTooMuch(tex)) return;
   try {
     katex.render(tex, element, {
       displayMode: element.classList.contains("md-math-display"),

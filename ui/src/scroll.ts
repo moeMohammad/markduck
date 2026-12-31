@@ -65,11 +65,13 @@ export function captureAnchor(tab: Tab): Anchor | null {
 
 /** The scroll position this module set last. Seeing it again means the reader did not scroll. */
 let placed = -1;
+/** The scroll position as last seen, whoever set it. */
+let last = 0;
 
 export function scrollTo(top: number): void {
   // WebKit cuts fractions off, always in the same direction.
   reader.scrollTop = Math.round(top);
-  placed = reader.scrollTop;
+  placed = last = reader.scrollTop;
 }
 
 /** True while handling the scroll event caused by our own `scrollTo`. */
@@ -196,13 +198,21 @@ export function flushPosition(): Promise<void> {
 }
 
 export function mountScroll(onScroll: (delta: number) => void): void {
-  let last = 0;
+  let reported = 0;
   reader.addEventListener(
     "scroll",
     () => {
       const top = reader.scrollTop;
-      const delta = top - last;
+      const end = reader.scrollHeight - reader.clientHeight;
+      // The document got shorter, as when the window gets wider, and the engine moved the reader up
+      // to its new end. The observer below puts them back where they were.
+      if (last > end + 1 && top >= end - 1) {
+        last = top;
+        return;
+      }
       last = top;
+      const delta = top - reported;
+      reported = top;
       const tab = state.active;
       if (!tab?.article) return;
       const own = isOwnScroll();

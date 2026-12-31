@@ -268,6 +268,15 @@ button {
   overflow-anchor: none;
 }
 
+/* See firstframe.ts. */
+#reader.is-still {
+  overflow: hidden;
+}
+
+#reader.is-cut .doc > :nth-child(n + 80) {
+  display: none;
+}
+
 /* ---- Floating controls */
 
 #controls {

@@ -1,6 +1,7 @@
 import { api, type Document, type TabId } from "./api";
 import { addCopyButtons } from "./copy";
-import { h, pause } from "./dom";
+import { h } from "./dom";
+import { afterFirstFrame } from "./firstframe";
 import { updateImageNotice } from "./images";
 import { watchImages, withImages } from "./missing";
 import { fill, patch } from "./patch";
@@ -141,7 +142,7 @@ let decorating = 0;
 /** Everything the reader can do without for a moment. The window is already showing the text. */
 async function decorate(): Promise<void> {
   const run = ++decorating;
-  await pause();
+  await afterFirstFrame();
   const tab = state.active;
   if (run !== decorating || !tab?.article || !tab.doc) return;
   const { article, doc } = tab;

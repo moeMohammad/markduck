@@ -22,6 +22,8 @@ export const test = base.extend<{ start: (scenario?: Scenario) => Promise<Page> 
       await install(page, scenario);
       await page.goto("/");
       await expect.poll(() => page.evaluate(() => (window as any).mock.calls.some((call: any) => call.command === "painted"))).toBe(true);
+      // The first frame leaves out what is below the window.
+      await expect(page.locator("#reader:is(.is-cut, .is-still)")).toHaveCount(0);
       return page;
     });
     expect(problems).toEqual([]);

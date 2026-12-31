@@ -3,6 +3,8 @@
 
 const MAX_LENGTH = 20_000;
 const MAX_LENGTH_DEFINED = 500;
+/** Hundreds of nested delimiters take seconds, and layout of nested fractions gets slow as well. */
+const MAX_DEPTH = 100;
 const MAX_EXPAND = 1000;
 const MAX_EXPAND_DEFINED = 100;
 /** Roughly the most characters that a formula with its own macros can become. */
@@ -16,6 +18,16 @@ export const definesMacros = (tex: string) => DEFINES.test(tex);
 export const expansions = (tex: string) =>
   definesMacros(tex) ? Math.min(MAX_EXPAND_DEFINED, Math.floor(MAX_UNFOLDED / tex.length)) : MAX_EXPAND;
 
+function isDeep(tex: string): boolean {
+  let depth = 0;
+  for (const [token] of tex.matchAll(/\\left(?![a-zA-Z])|\\right(?![a-zA-Z])|\\.|[{}]/gs)) {
+    if (token === "{" || token === "\\left") {
+      if (++depth > MAX_DEPTH) return true;
+    } else if (token === "}" || token === "\\right") depth--;
+  }
+  return false;
+}
+
 /** Such a formula stays as its source. */
-export const isTooLong = (tex: string) =>
-  tex.length > MAX_LENGTH_DEFINED && (tex.length > MAX_LENGTH || definesMacros(tex));
+export const isTooMuch = (tex: string) =>
+  tex.length > MAX_LENGTH || (tex.length > MAX_LENGTH_DEFINED && definesMacros(tex)) || isDeep(tex);

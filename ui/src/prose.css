@@ -206,7 +206,8 @@
   display: inline-block;
   max-width: 100%;
   padding: 0.1em 0.6em;
-  border: 1px dashed var(--line-strong);
+  /* Not dashed: WebKitGTK needs 70 ms more for a first frame with dashes in it. */
+  border: 1px solid var(--border);
   border-radius: 4px;
   color: var(--muted);
   font: 400 var(--small) / 1.5 var(--ui-font);
@@ -227,6 +228,11 @@
 
 .doc :is(ul, ol)[dir="ltr"] {
   text-align: left;
+}
+
+/* WebKitGTK puts the bullet where the text of the item starts, not where the list does. */
+.doc :is(ul, ol)[dir] > li:not(.md-task) {
+  unicode-bidi: normal;
 }
 
 .doc :is(ul, ol) {
