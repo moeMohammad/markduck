@@ -201,7 +201,8 @@ fn open_dialog(app: AppHandle, shared: State<Shared>) {
     }
     dialog.pick_files(move |files| {
         let files = files.into_iter().flatten();
-        app::open(&app, files.filter_map(|f| f.into_path().ok()).collect());
+        let paths = files.filter_map(|f| f.into_path().ok()).collect();
+        app::open(&app, &app.state::<Shared>().documents, paths);
     });
 }
 
@@ -212,7 +213,7 @@ fn open_paths(app: AppHandle, shared: State<Shared>, paths: Vec<String>) -> Repl
         .map(|path| shared.documents.handed_out(path))
         .collect::<Option<Vec<_>>>()
         .ok_or("a path was not offered before")?;
-    app::open(&app, paths);
+    app::open(&app, &shared.documents, paths);
     Ok(())
 }
 

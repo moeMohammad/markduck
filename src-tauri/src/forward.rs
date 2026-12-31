@@ -70,11 +70,15 @@ fn activation_token() -> Option<String> {
 
 /// The folder that relative names on the command line belong to.
 pub fn caller_folder() -> PathBuf {
-    // An AppImage changes the folder on its way to us and leaves the original here.
-    std::env::var_os("OWD")
-        .filter(|_| std::env::var_os("APPIMAGE").is_some())
+    // An AppImage changes the folder on its way to us. Mounted, it leaves the
+    // original in OWD; unpacked, for lack of FUSE, only the shell's PWD has it.
+    let appimage = std::env::var_os("APPIMAGE").is_some();
+    ["OWD", "PWD"]
+        .into_iter()
+        .filter(|_| appimage)
+        .filter_map(std::env::var_os)
         .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
+        .find(|path| path.is_absolute())
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default()
 }

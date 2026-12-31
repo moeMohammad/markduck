@@ -22,6 +22,13 @@ pub fn main(app: &AppHandle) -> Option<WebviewWindow> {
 pub fn prepare() {
     // Wayland's name for our windows, by which desktops find icon and entry.
     gtk::glib::set_prgname(Some("markduck"));
+
+    // The AppImage's start script pins the variant of that moment, which would keep
+    // the page dark after the system turned light.
+    let pinned = |theme: String| theme.starts_with("Adwaita:");
+    if std::env::var_os("APPDIR").is_some() && std::env::var("GTK_THEME").is_ok_and(pinned) {
+        std::env::set_var("GTK_THEME", "Adwaita");
+    }
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {

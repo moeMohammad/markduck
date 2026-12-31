@@ -33,6 +33,7 @@ pub struct Shared {
 }
 
 pub fn run(documents: Arc<Documents>) -> tauri::Result<()> {
+    let opener = documents.clone();
     #[cfg(target_os = "linux")]
     window::prepare();
 
@@ -89,7 +90,9 @@ pub fn run(documents: Arc<Documents>) -> tauri::Result<()> {
             let _ = app.emit("menu", Menu { command });
         });
 
-    builder.build(tauri::generate_context!())?.run(on_run_event);
+    builder
+        .build(tauri::generate_context!())?
+        .run(move |app, event| on_run_event(app, &opener, event));
     Ok(())
 }
 
@@ -122,12 +125,13 @@ fn setup(app: &AppHandle, documents: Arc<Documents>) -> tauri::Result<()> {
     Ok(())
 }
 
-fn on_run_event(app: &AppHandle, event: RunEvent) {
+#[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+fn on_run_event(app: &AppHandle, documents: &Arc<Documents>, event: RunEvent) {
     match event {
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
             let paths = urls.iter().filter_map(|url| url.to_file_path().ok());
-            open(app, paths.collect());
+            open(app, documents, paths.collect());
         }
         RunEvent::Exit => {
             if let Some(shared) = app.try_state::<Shared>() {
@@ -149,12 +153,13 @@ pub fn paths_of(launch: &cli::Launch, cwd: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Opens files the user chose while MarkDuck is running.
-pub fn open(app: &AppHandle, paths: Vec<PathBuf>) {
+/// Opens files the user chose. macOS also calls this before `setup`, for the file
+/// that started the app, so `Shared` may not exist yet.
+pub fn open(app: &AppHandle, documents: &Arc<Documents>, paths: Vec<PathBuf>) {
     if paths.is_empty() {
         return;
     }
-    app.state::<Shared>().documents.open(Request {
+    documents.open(Request {
         paths,
         activate: true,
         fragment: None,
@@ -202,7 +207,7 @@ fn on_drag(app: &AppHandle, event: &DragDropEvent) {
     let over = match event {
         DragDropEvent::Enter { paths, .. } if !files(paths).is_empty() => true,
         DragDropEvent::Drop { paths, .. } => {
-            open(app, files(paths));
+            open(app, &app.state::<Shared>().documents, files(paths));
             false
         }
         DragDropEvent::Leave => false,
