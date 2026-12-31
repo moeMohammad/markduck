@@ -43,11 +43,7 @@
     line-height: 1.5;
   }
 
-  .doc summary {
-    list-style: none;
-  }
-
-  .doc summary::-webkit-details-marker {
+  .doc summary::before {
     display: none;
   }
 

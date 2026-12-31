@@ -66,6 +66,15 @@ contents:
     dst: /usr/share/doc/markduck/copyright
     packager: deb
     file_info: { mode: 0644 }
+  - src: THIRD-PARTY-NOTICES.txt
+    dst: /usr/share/licenses/markduck/THIRD-PARTY-NOTICES.txt
+    type: license
+    packager: rpm
+    file_info: { mode: 0644 }
+  - src: THIRD-PARTY-NOTICES.txt
+    dst: /usr/share/doc/markduck/THIRD-PARTY-NOTICES.txt
+    packager: deb
+    file_info: { mode: 0644 }
 
 deb:
   compression: xz

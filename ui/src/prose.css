@@ -373,8 +373,29 @@
   border-radius: 3px;
 }
 
-.doc summary::marker {
-  color: var(--muted);
+/* Drawn, because some systems show the triangle characters as colour emoji. */
+.doc summary {
+  list-style: none;
+}
+
+.doc summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin: 0 0.6em 0.13em 0.1em;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+
+.doc details[open] > summary::before {
+  margin-bottom: 0.22em;
+  transform: rotate(45deg);
 }
 
 .doc details[open] > summary {

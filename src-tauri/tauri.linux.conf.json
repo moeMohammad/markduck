@@ -7,7 +7,8 @@
       "appimage": {
         "files": {
           "/usr/share/metainfo/io.github.moemohammad.markduck.metainfo.xml": "linux/io.github.moemohammad.markduck.metainfo.xml",
-          "/usr/share/licenses/markduck/LICENSE": "../LICENSE"
+          "/usr/share/licenses/markduck/LICENSE": "../LICENSE",
+          "/usr/share/licenses/markduck/THIRD-PARTY-NOTICES.txt": "../THIRD-PARTY-NOTICES.txt"
         }
       }
     }
