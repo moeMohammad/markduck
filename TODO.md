@@ -35,7 +35,7 @@ The app was developed on Fedora 45 with KDE, Wayland and an NVIDIA card. On macO
 - [ ] Printing on paper
 - [ ] A screen reader: Orca, VoiceOver, Narrator
 - [ ] Files on network drives, including `Ctrl+R`
-- [ ] Startup time on real macOS and Windows computers
+- [ ] Startup time on real macOS and Windows computers. GitHub's Macs miss the target by far; see [performance.md](docs/performance.md)
 
 ## Project
 

@@ -24,6 +24,8 @@
 
 To get there, the first frame leaves out blocks far below the window, and background tabs are built when they are first shown.
 
+**On macOS** nobody has measured a real computer yet. On GitHub's virtual Macs the page needs 1.2 to 1.5 s after the window was created, so the window appears empty after one second and the text follows about 0.4 s later. Showing the window at once and switching off WebKit's throttling of hidden pages were both tried there and made no difference, so the time goes into starting WebKit. **On Windows** the runner took about 0.5 s, and 7 s for the very first start after the installation.
+
 Times are from one machine: Fedora 45 on Wayland, before version 1.0.0. **There are no measurements from real macOS or Windows computers.** The release workflow prints times from GitHub's runners, which say little about real ones.
 
 The release workflow enforces the sizes. Nothing enforces the times, so measure when you change something that could cost some.
