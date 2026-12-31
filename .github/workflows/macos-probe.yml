@@ -1,0 +1,47 @@
+# Temporary: finds out which document type declaration leaves TextEdit the default.
+name: macOS probe
+on:
+  push:
+    paths: [.github/workflows/macos-probe.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+          plutil -extract CFBundleDocumentTypes json -o - /System/Applications/TextEdit.app/Contents/Info.plist || true
+          swiftc -o handlers packaging/tests/macos-handlers.swift
+          for x in /Applications/Xcode*.app; do $ls -u "$x" 2>/dev/null || true; done
+          gh run download 53023955833 -n package-macos
+          hdiutil attach -nobrowse -mountpoint /tmp/dmg MarkDuck_*.dmg >/dev/null
+          try() { # name, types json
+            rm -rf /Applications/MarkDuck.app; cp -R /tmp/dmg/MarkDuck.app /Applications/
+            plutil -replace CFBundleDocumentTypes -json "$2" /Applications/MarkDuck.app/Contents/Info.plist
+            codesign -f -s - /Applications/MarkDuck.app 2>/dev/null
+            $ls -f /Applications/MarkDuck.app; sleep 2
+            mkdir -p docs; echo "### $1"; ./handlers docs | cut -c1-150
+            echo x > docs/a.txt
+          }
+          base='"CFBundleTypeName":"Markdown document","CFBundleTypeRole":"Viewer"'
+          rare='{'$base',"LSHandlerRank":"Alternate","CFBundleTypeExtensions":["mdown","mkd"]}'
+          echo "before:"; $ls -u /Applications/MarkDuck.app 2>/dev/null; mkdir -p docs; ./handlers docs | cut -c1-150
+          try plain-text "[{$base,\"LSHandlerRank\":\"Alternate\",\"LSItemContentTypes\":[\"public.plain-text\"]}]"
+          try plain-text+rare "[{$base,\"LSHandlerRank\":\"Alternate\",\"LSItemContentTypes\":[\"public.plain-text\"]},$rare]"
+          try text "[{$base,\"LSHandlerRank\":\"Alternate\",\"LSItemContentTypes\":[\"public.text\"]}]"
+          try markdown-none "[{$base,\"LSHandlerRank\":\"None\",\"LSItemContentTypes\":[\"net.daringfireball.markdown\"]}]"
+          try extensions "[{$base,\"LSHandlerRank\":\"Alternate\",\"CFBundleTypeExtensions\":[\"md\",\"markdown\",\"mdown\",\"mkd\"]}]"
+          try markdown "[{$base,\"LSHandlerRank\":\"Alternate\",\"LSItemContentTypes\":[\"net.daringfireball.markdown\"]}]"
+          echo "### crash"
+          open -a MarkDuck --stderr "$PWD/err" --env MARKDUCK_TIMING="$PWD/timing" "$PWD/packaging/tests/sample.md"; sleep 12
+          cat err timing || true
+          for r in ~/Library/Logs/DiagnosticReports/markduck*; do echo "$r"; tail -n +2 "$r" | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin); print(d["exception"], d.get("asi"))
+          for f in d["threads"][d["faultingThread"]]["frames"][:40]: print(f.get("symbol"))'; done
