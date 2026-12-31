@@ -29,6 +29,7 @@ fn check(name: &str, bytes: &[u8], allow_remote: bool) -> Rendered {
     let (tags, attributes, classes) = (list(TAGS), list(ATTRIBUTES), list(CLASSES));
 
     let page = Html::parse_fragment(&rendered.html);
+    let mut spanned = 0;
     for node in page.tree.nodes() {
         let element = match node.value() {
             Node::Element(element) => element,
@@ -43,6 +44,9 @@ fn check(name: &str, bytes: &[u8], allow_remote: bool) -> Rendered {
         for (attribute, value) in element.attrs() {
             let context = format!("{name}: <{tag} {attribute}=\"{value}\">");
             assert!(attributes.contains(attribute), "{context}");
+            if attribute == "title" {
+                assert!(matches!(tag, "abbr" | "img"), "{context}");
+            }
             match attribute {
                 "id" => assert!(value.starts_with("md-"), "{context}"),
                 "class" => {
@@ -68,11 +72,20 @@ fn check(name: &str, bytes: &[u8], allow_remote: bool) -> Rendered {
                 _ => {}
             }
         }
+        let span = |name: &str, max: usize| {
+            let span: usize = element.attr(name).map_or(1, |n| n.parse().unwrap());
+            assert!((1..=max).contains(&span), "{name}: {span}");
+            span
+        };
+        let area = span("colspan", 100) * span("rowspan", 1000) * span("span", 100);
+        spanned += if area > 1 { area } else { 0 };
         if tag == "input" {
             assert_eq!(element.attr("type"), Some("checkbox"), "{name}");
             assert!(element.attr("disabled").is_some(), "{name}");
         }
     }
+
+    assert!(spanned <= 10_000, "{name}: cells cover {spanned} places");
 
     // Links in the outline must lead somewhere.
     let ids: BTreeSet<_> = page
@@ -115,10 +128,92 @@ fn everything_remote_is_counted() {
         let bytes = std::fs::read(common::fixtures().join("hostile").join(name)).unwrap();
         check(name, &bytes, false).remote_images
     };
-    // 14 + 10 images, 2 pictures, and 5 nested ones.
-    assert_eq!(count("remote-images.md"), 31);
-    assert_eq!(count("network-paths.md"), 22);
-    assert_eq!(count("mermaid.md"), 8);
+    // 13 + 10 images, 2 pictures, and 5 nested ones. The one with backslashes in
+    // front is on a network path.
+    assert_eq!(count("remote-images.md"), 30);
+    // Only those that begin with two slashes, which web pages use for `https://`.
+    assert_eq!(count("network-paths.md"), 4);
+    assert_eq!(count("mermaid.md"), 14);
+}
+
+/// Including those that name no protocol, which must not be left to the web engine.
+#[test]
+fn allowed_images_are_loaded() {
+    let html = check(
+        "",
+        b"![a](//x.example/a.png) <img src='//x.example/b.png'>",
+        true,
+    )
+    .html;
+    for name in ["a", "b"] {
+        let image = format!("<img src=\"https://x.example/{name}.png\"");
+        assert!(html.contains(&image), "{html}");
+    }
+}
+
+#[test]
+fn large_cells_are_limited() {
+    let table = |cell: &str| format!("<table>{}</table>", cell.repeat(300));
+    let html = |cell: &str| check(cell, table(cell).as_bytes(), false).html;
+    assert!(!html("<td colspan=1000 rowspan=65534>a").contains("span="));
+    assert_eq!(
+        html("<tr><td rowspan=9999>a").matches("\"1000\"").count(),
+        10
+    );
+    assert_eq!(
+        html("<tr><td colspan=' 3 '>a").matches("\"3\"").count(),
+        300
+    );
+    assert!(!html("<tr><td colspan=x rowspan=-1>a").contains("span="));
+    let wide = check("wide", table(&"<td>a".repeat(10)).as_bytes(), false).html;
+    assert_eq!(wide.matches("<td>").count(), 1000);
+}
+
+/// The shown text and the ids of the outline, as GitHub makes them.
+#[test]
+fn heading_ids() {
+    let badge = "[![b](https://x/b.png)](https://x)";
+    for (heading, text, id) in [
+        (
+            format!("## Contributors {badge} {badge} {badge}"),
+            "Contributors",
+            "contributors---",
+        ),
+        (format!("## {badge} Notes"), "Notes", "-notes"),
+        (
+            "## :duck: Notes :duck:".into(),
+            "🦆 Notes 🦆",
+            "duck-notes-duck",
+        ),
+        ("## 🦆 Notes".into(), "🦆 Notes", "-notes"),
+        ("## Trailing   #".into(), "Trailing", "trailing"),
+        ("Two\nlines\n---".into(), "Two lines", "twolines"),
+        (
+            "<h2 align=center>\n  <img src=x>\n  Big\n  <br>\n</h2>".into(),
+            "Big",
+            "----big--",
+        ),
+        ("## ![Logo](logo.png)\n## Logo".into(), "Logo", "heading:1"),
+    ] {
+        let outline = check(&heading, heading.as_bytes(), false).outline;
+        assert_eq!((outline[0].text.as_str(), &outline[0].id[3..]), (text, id));
+        if let Some(second) = outline.get(1) {
+            assert_eq!(second.id, "md-logo");
+        }
+    }
+}
+
+#[test]
+fn back_links_are_limited() {
+    let html = check(
+        "notes",
+        &[&b"[^a] ".repeat(300)[..], b"\n\n[^a]: b"].concat(),
+        false,
+    )
+    .html;
+    assert_eq!(html.matches("md-footnote-ref").count(), 300);
+    assert_eq!(html.matches("id=\"md-fnref").count(), 100);
+    assert_eq!(html.matches("md-footnote-back").count(), 100);
 }
 
 #[test]

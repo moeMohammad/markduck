@@ -1,6 +1,6 @@
 //! Times rendering: `cargo run --profile fast --example bench`
 //!
-//! The first group is the speed target from SPEC.md. The second is documents made
+//! The first group is the speed target from docs/performance.md. The second is documents made
 //! to be slow; they should all take well under a second.
 
 #[path = "../tests/common/slow.rs"]

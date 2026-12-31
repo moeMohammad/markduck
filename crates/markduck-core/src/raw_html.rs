@@ -136,7 +136,7 @@ const FORMATTING: [&str; 11] = [
 
 /// Attributes copied as they are. The others that survive are handled one by one.
 const PLAIN_ATTRIBUTES: &[(&str, &[&str])] = &[
-    ("title", &[]),
+    ("title", &TITLED),
     ("lang", &[]),
     ("dir", &[]),
     ("align", &[]),
@@ -151,16 +151,27 @@ const PLAIN_ATTRIBUTES: &[(&str, &[&str])] = &[
     ("sizes", &["img", "source"]),
     ("media", &["source"]),
     ("type", &["source", "ol", "ul"]),
-    ("colspan", &["td", "th"]),
-    ("rowspan", &["td", "th"]),
     ("scope", &["th"]),
-    ("span", &["col", "colgroup"]),
     ("open", &["details"]),
     ("start", &["ol"]),
     ("reversed", &["ol"]),
     ("value", &["li"]),
     ("datetime", &["time", "ins", "del"]),
 ];
+
+/// Elements that may have a tooltip. On a link, or on anything around or inside
+/// one, it could name another destination than the real one.
+const TITLED: [&str; 2] = ["abbr", "img"];
+
+/// The attributes by which one cell covers many, and the most a cell may cover.
+pub(crate) const SPANS: [(&str, u32); 3] = [("colspan", 100), ("rowspan", 1000), ("span", 100)];
+
+/// How many places in tables such cells may cover in one document. Web engines lay
+/// out each of them: a few hundred cells of the largest size would take minutes.
+const MAX_SPANNED: u32 = 10_000;
+
+/// Web engines spend time on every column in every row, used or not.
+const MAX_CELLS_IN_ROW: usize = 1000;
 
 const MAX_OPEN: usize = 64;
 const MAX_FORMATTING: usize = 8;
@@ -171,6 +182,8 @@ const MAX_ATTRIBUTES: usize = 32;
 struct Open {
     tag: &'static str,
     end: &'static str,
+    /// Table cells begun directly inside.
+    cells: usize,
 }
 
 /// The elements from raw HTML that are open at the current point of the document.
@@ -180,6 +193,8 @@ pub(crate) struct RawHtml {
     /// For every Markdown block or span around the current point: how many elements
     /// were open when it began. Those belong to the outside and stay open.
     scopes: Vec<usize>,
+    /// Places in tables covered by cells larger than one.
+    spanned: u32,
 }
 
 /// What a tag needs to be written, besides itself.
@@ -188,6 +203,8 @@ pub(crate) struct Surroundings<'s, 'a> {
     pub(crate) outline: &'s mut Outline,
     /// `data-sourcepos` for the first block element.
     pub(crate) sourcepos: Option<String>,
+    /// Inside a link written in Markdown.
+    pub(crate) in_link: bool,
 }
 
 impl RawHtml {
@@ -199,6 +216,10 @@ impl RawHtml {
     pub(crate) fn leave_scope(&mut self, images: &mut Images<'_>, out: &mut String) {
         let base = self.scopes.pop().unwrap_or(0);
         self.close_down_to(base, images, out);
+    }
+
+    pub(crate) fn in_link(&self) -> bool {
+        self.open.iter().any(|open| open.tag == "a")
     }
 
     /// To be called before a Markdown block, which cannot be inside a `<p>`.
@@ -232,10 +253,19 @@ impl RawHtml {
             return;
         };
         self.close_implied(name, to.images, out);
+        let in_link = to.in_link || self.in_link();
         match name {
-            "img" => return write_image(tag, to.images, out),
+            "img" => return write_image(tag, in_link, to.images, out),
             "source" => return write_source(tag, to.images, out),
             _ => {}
+        }
+        if matches!(name, "td" | "th") {
+            if let Some(row) = self.open.last_mut() {
+                row.cells += 1;
+                if row.cells > MAX_CELLS_IN_ROW {
+                    return;
+                }
+            }
         }
         let is_void = VOID.contains(&name);
         let is_formatting = FORMATTING.contains(&name);
@@ -254,7 +284,8 @@ impl RawHtml {
         }
         out.push('<');
         out.push_str(name);
-        write_attributes(name, tag, out);
+        write_attributes(name, tag, in_link, out);
+        self.write_spans(name, tag, out);
         write_id(name, tag, following, to.outline, out);
         if BLOCKS.contains(&name) {
             if let Some(sourcepos) = to.sourcepos.take() {
@@ -270,7 +301,28 @@ impl RawHtml {
             self.open.push(Open {
                 tag: name,
                 end: if is_outer_table { "</table></div>" } else { "" },
+                cells: 0,
             });
+        }
+    }
+
+    /// Writes how many cells one covers, until a document has had its share.
+    fn write_spans(&mut self, name: &str, tag: &Tag<'_>, out: &mut String) {
+        let allowed: &[&str] = match name {
+            "td" | "th" => &["colspan", "rowspan"],
+            "col" | "colgroup" => &["span"],
+            _ => return,
+        };
+        let spans = allowed.iter().filter_map(|attribute| {
+            let span = clamped_span(attribute, tag.get(attribute)?)?;
+            (span > 1).then_some((attribute, span))
+        });
+        let area: u32 = spans.clone().map(|(_, span)| span).product();
+        if area > 1 && self.spanned + area <= MAX_SPANNED {
+            self.spanned += area;
+            for (attribute, span) in spans {
+                out.push_str(&format!(" {attribute}=\"{span}\""));
+            }
         }
     }
 
@@ -353,8 +405,18 @@ fn allowed(name: &str) -> Option<&'static str> {
     ALLOWED_TAGS.iter().find(|tag| **tag == name).copied()
 }
 
-fn write_attributes(name: &str, tag: &Tag<'_>, out: &mut String) {
+/// The value of one of [`SPANS`], at most what it may be. `None` if it is no number.
+pub(crate) fn clamped_span(attribute: &str, value: &str) -> Option<u32> {
+    let (_, max) = SPANS.iter().find(|(name, _)| *name == attribute)?;
+    let span: u32 = value.trim().parse().ok()?;
+    Some(span.clamp(1, *max))
+}
+
+fn write_attributes(name: &str, tag: &Tag<'_>, in_link: bool, out: &mut String) {
     for (attribute, value) in &tag.attributes {
+        if in_link && attribute == "title" {
+            continue;
+        }
         let plain = PLAIN_ATTRIBUTES
             .iter()
             .any(|(plain, tags)| plain == attribute && (tags.is_empty() || tags.contains(&name)));
@@ -387,14 +449,14 @@ fn write_id(
     let Some(level) = heading_level(name) else {
         return;
     };
-    let text = heading_text(following);
+    let (text, slug) = heading_text(following);
     match own {
         Some(id) if !text.is_empty() => {
             outline.add_with_id(level, text, format!("{ID_PREFIX}{}", entities::decode(id)));
         }
         Some(_) => {}
         None => {
-            if let Some(id) = outline.add(level, &text, &text) {
+            if let Some(id) = outline.add(level, &text, &slug) {
                 out.push_str(" id=\"");
                 push_escaped(out, &id);
                 out.push('"');
@@ -404,9 +466,9 @@ fn write_id(
 }
 
 /// The text up to the end of a heading that has just begun, or if there is none,
-/// the descriptions of its images. Stops at any other heading, so the cost stays
-/// linear however many are left open.
-fn heading_text(following: &[Token<'_>]) -> String {
+/// the descriptions of its images; and what its id is made from. Stops at any other
+/// heading, so the cost stays linear however many are left open.
+fn heading_text(following: &[Token<'_>]) -> (String, String) {
     let (mut text, mut alt) = (String::new(), String::new());
     for token in following {
         match token {
@@ -420,8 +482,9 @@ fn heading_text(following: &[Token<'_>]) -> String {
             _ => {}
         }
     }
-    let chosen = if text.trim().is_empty() { alt } else { text };
-    chosen.split_whitespace().collect::<Vec<_>>().join(" ")
+    let chosen = if text.trim().is_empty() { &alt } else { &text };
+    let shown = chosen.split_whitespace().collect::<Vec<_>>().join(" ");
+    (shown, text)
 }
 
 fn heading_level(tag: &str) -> Option<u8> {
@@ -431,9 +494,9 @@ fn heading_level(tag: &str) -> Option<u8> {
     }
 }
 
-fn write_image(tag: &Tag<'_>, images: &mut Images<'_>, out: &mut String) {
+fn write_image(tag: &Tag<'_>, in_link: bool, images: &mut Images<'_>, out: &mut String) {
     let mut attributes = String::new();
-    write_attributes("img", tag, &mut attributes);
+    write_attributes("img", tag, in_link, &mut attributes);
     if let Some(id) = tag.get("id") {
         push_raw_attribute(&mut attributes, "id", &format!("{ID_PREFIX}{id}"));
     }
@@ -453,11 +516,11 @@ fn write_source(tag: &Tag<'_>, images: &mut Images<'_>, out: &mut String) {
     let Some(srcset) = tag.get("srcset").filter(|_| images.in_picture()) else {
         return;
     };
-    if let (Some(srcset), _) = images.srcset(&entities::decode(srcset)) {
+    if let Some(srcset) = images.shown_srcset(&entities::decode(srcset)) {
         out.push_str("<source srcset=\"");
         push_escaped(out, &srcset);
         out.push('"');
-        write_attributes("source", tag, out);
+        write_attributes("source", tag, false, out);
         out.push('>');
     }
 }

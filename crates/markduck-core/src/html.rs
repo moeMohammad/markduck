@@ -23,6 +23,9 @@ use crate::{highlight, parse};
 /// nesting at 512 elements, and get slow well before that.
 const MAX_DEPTH: usize = 100;
 
+/// References to one footnote that can be jumped back to.
+const MAX_BACK_LINKS: u32 = 100;
+
 pub(crate) struct Output<'a> {
     pub(crate) images: Images<'a>,
     pub(crate) outline: Outline,
@@ -41,6 +44,8 @@ struct State<'a> {
     /// What to write after the description of each image being written.
     image_ends: Vec<String>,
     footnotes: u32,
+    /// Links around the current node.
+    links: usize,
 }
 
 type Ctx<'o, 'c, 'a> = Context<'o, 'c, State<'a>>;
@@ -70,6 +75,7 @@ pub(crate) fn write<'a>(
         depth: 0,
         image_ends: Vec::new(),
         footnotes: 0,
+        links: 0,
     };
     let plugins = Plugins::default();
     let options = parse::options();
@@ -299,11 +305,14 @@ fn write_raw(
 
 fn write_html(context: &mut Ctx<'_, '_, '_>, html: &str, sourcepos: Option<String>) -> fmt::Result {
     let mut out = String::with_capacity(html.len());
-    let State { output, raw, .. } = &mut context.user;
+    let State {
+        output, raw, links, ..
+    } = &mut context.user;
     let surroundings = Surroundings {
         images: &mut output.images,
         outline: &mut output.outline,
         sourcepos,
+        in_link: *links > 0,
     };
     raw.write(html, surroundings, &mut out);
     context.write_str(&out)
@@ -314,28 +323,24 @@ fn tag(context: &mut Ctx<'_, '_, '_>, name: &str, entering: bool) -> fmt::Result
     write!(context, "<{slash}{name}>")
 }
 
-fn write_title(context: &mut Ctx<'_, '_, '_>, title: &str) -> fmt::Result {
-    if title.is_empty() {
-        return Ok(());
-    }
-    write!(context, " title=\"{}\"", escaped(title))
-}
-
 fn write_link(context: &mut Ctx<'_, '_, '_>, link: &NodeLink, entering: bool) -> fmt::Result {
     if !entering {
+        context.user.links -= 1;
         return context.write_str("</a>");
     }
+    context.user.links += 1;
+    // Without its title: a tooltip could name another destination than the real one.
     context.write_str("<a")?;
     if let Some(href) = link_href(&link.url) {
         write!(context, " href=\"{}\"", escaped(&href))?;
     }
-    write_title(context, &link.title)?;
     context.write_str(">")
 }
 
 fn write_image(context: &mut Ctx<'_, '_, '_>, link: &NodeLink, entering: bool) -> Rendering {
     if entering {
-        let title = if link.title.is_empty() {
+        let in_link = context.user.links > 0 || context.user.raw.in_link();
+        let title = if link.title.is_empty() || in_link {
             String::new()
         } else {
             format!(" title=\"{}\"", escaped(&link.title))
@@ -467,8 +472,12 @@ fn write_footnote_reference(
     let NodeFootnoteReference { ix, ref_num, .. } = reference;
     write!(
         context,
-        "<sup class=\"md-footnote-ref\"><a href=\"#fn:{ix}\" id=\"md-fnref:{ix}:{ref_num}\">{ix}</a></sup>"
-    )
+        "<sup class=\"md-footnote-ref\"><a href=\"#fn:{ix}\""
+    )?;
+    if *ref_num <= MAX_BACK_LINKS {
+        write!(context, " id=\"md-fnref:{ix}:{ref_num}\"")?;
+    }
+    write!(context, ">{ix}</a></sup>")
 }
 
 fn write_footnote(
@@ -500,7 +509,7 @@ fn write_back_links(
     definition: &NodeFootnoteDefinition,
 ) -> fmt::Result {
     let ix = context.user.footnotes;
-    for reference in 1..=definition.total_references {
+    for reference in 1..=definition.total_references.min(MAX_BACK_LINKS) {
         write!(
             context,
             " <a class=\"md-footnote-back\" href=\"#fnref:{ix}:{reference}\" \

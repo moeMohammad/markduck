@@ -101,6 +101,21 @@ pub fn documents(size: usize) -> Vec<(&'static str, String)> {
         ),
         ("many code blocks", repeat("```rust\nfn a() {}\n```\n")),
         ("one huge word", repeat("a")),
+        ("& in text", repeat("&")),
+        ("& in code", format!("```\n{}\n```", repeat("a=1&b=2\n"))),
+        ("& in HTML", format!("<div>{}</div>", repeat("&amp;"))),
+        ("& in an HTML table", format!("<table>{}", repeat("&amp;"))),
+        (
+            "& between rows",
+            format!("<table>{}", repeat("&amp;&amp;<tr>")),
+        ),
+        ("& in an address", format!("[a](/{})", repeat("&"))),
+        (
+            "& in a data image",
+            format!("![a](data:image/png,{})", repeat("&")),
+        ),
+        ("spaces that do not break", repeat("\u{a0}a")),
+        ("© in code", format!("```\n{}\n```", repeat("©"))),
         ("NUL", repeat("\0")),
     ]
 }

@@ -79,6 +79,10 @@ fn outline(html: &str) -> String {
                         out.push_str(&format!(" alt={alt}"));
                     }
                     for address in ["href", "src", "title", "start", "align"] {
+                        // Links lose their title: it could lie about the address.
+                        if name == "a" && address == "title" {
+                            continue;
+                        }
                         if let Some(value) = element.attr(address) {
                             out.push_str(&format!(" {address}={}", decoded(value)));
                         }

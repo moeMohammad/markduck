@@ -29,6 +29,20 @@ fn slow_documents() {
     }
 }
 
+/// Writing these characters once took time that grew with the square of their
+/// number, which only shows in megabytes: this would take minutes.
+#[test]
+fn megabytes_of_references() {
+    let start = Instant::now();
+    for (name, text) in slow::documents(3_000_000) {
+        if name.contains('&') || name.contains('©') || name.contains("spaces") {
+            let rendered = render(text.as_bytes(), &RenderOptions::default());
+            assert!(rendered.notices.is_empty(), "{name}");
+            assert!(start.elapsed() < 5 * LIMIT, "{name}");
+        }
+    }
+}
+
 /// Webviews flatten pages nested deeper than 512 elements, and scripts that walk
 /// them may run out of stack before that.
 fn depth(html: &str) -> usize {

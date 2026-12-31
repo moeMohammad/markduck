@@ -2,26 +2,77 @@
 
 use crate::entities;
 
-/// True if the source mentions anything that might be a remote address. Diagrams
-/// can hold images, links, CSS and HTML, each with its own way to disguise one,
-/// so this looks for the ingredients instead of parsing. Being wrong costs a click.
-pub(crate) fn mentions_remote(source: &str) -> bool {
-    // Decoding can uncover another layer.
-    let mut text = source.to_owned();
-    for _ in 0..3 {
-        // Mermaid writes `#58;` for `&#58;`.
-        let html = entities::decode(&text);
-        let decoded = entities::decode(&html.replace("&#", "#").replace('#', "&#"));
-        let decoded = decoded.replace("&#", "#");
-        if decoded == text {
-            break;
-        }
-        text = decoded;
-    }
-    // Browsers ignore these inside addresses.
-    text.retain(|c| !matches!(c, '\t' | '\n' | '\r'));
-    text.make_ascii_lowercase();
+/// Decoding can uncover another layer.
+const LAYERS: usize = 3;
 
+/// True if the source mentions anything that might be a remote address. Diagrams
+/// can hold images, links, CSS, HTML, YAML and JSON, each with its own way to
+/// disguise one, so this looks for the ingredients instead of parsing. Being wrong
+/// costs a click.
+pub(crate) fn mentions_remote(source: &str) -> bool {
+    // Which part goes through which decoders, and in which order, is up to Mermaid.
+    let mut readings = vec![source.to_owned()];
+    let mut start = 0;
+    for _ in 0..LAYERS {
+        let end = readings.len();
+        for i in start..end {
+            for reading in [without_escapes(&readings[i]), decoded(&readings[i])] {
+                if !readings.contains(&reading) {
+                    readings.push(reading);
+                }
+            }
+        }
+        start = end;
+    }
+    readings.iter().any(|reading| names_address(reading))
+}
+
+/// Character references decoded. Mermaid also writes `#58;` for `&#58;`.
+fn decoded(text: &str) -> String {
+    let html = entities::decode(text);
+    entities::decode(&html.replace("&#", "#").replace('#', "&#")).replace("&#", "#")
+}
+
+/// Removes what YAML, JSON and JavaScript strings write as `\n`, `\r` and `\t`,
+/// because browsers ignore these characters inside addresses. Also continued
+/// lines, and any other backslash that only protects the character after it.
+/// Escapes with a number are left to [`has_escape`].
+fn without_escapes(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text.chars();
+    while let Some(c) = rest.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match rest.clone().next() {
+            Some('n' | 'r' | 't') => {
+                rest.next();
+            }
+            // As [`joined`] does it, but only for this line.
+            Some('\n' | '\r') => rest = rest.as_str().trim_start().chars(),
+            Some('\\') => {
+                rest.next();
+                out.push('\\');
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Without tabs and line breaks, which browsers ignore inside addresses. The spaces
+/// that begin a line go as well: in YAML they are indentation.
+fn joined(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.split(['\n', '\r']) {
+        out.extend(line.trim_start().chars().filter(|c| *c != '\t'));
+    }
+    out
+}
+
+fn names_address(text: &str) -> bool {
+    let text = joined(text).to_ascii_lowercase();
     [
         "//",
         r"\\",
@@ -95,6 +146,18 @@ mod tests {
             "A[<img src='&sol;&sol;x'>]",
             "A[<img src='&amp;#47;&amp;#47;x'>]",
             "A[<img src='#47;#x2F;x'>]",
+            r#"A@{ img: "h\nttp:127.0.0.1/x.png" }"#,
+            r#"A@{ img: "h\tt\rtp:127.0.0.1/x.png" }"#,
+            r#"A@{ img: "/\n/x/y.png" }"#,
+            r#"A@{ img: "h\x74tp:x/y.png" }"#,
+            r#"A@{ img: "h\u0074tp:x/y.png" }"#,
+            r#"A@{ img: "h\U00000074tp:x/y.png" }"#,
+            "A@{ img: \"ht\\\n    tp:x/y.png\" }",
+            "A@{\n  img: |\n    ht\n    tp:x/y.png\n}",
+            r#"A["<img src='h\\nttp:x'>"]"#,
+            r"A[<img src='http&\ncolon;x'>]",
+            r"A[<img src='h&#92;nttp:x'>]",
+            r"A[<img src='h&amp;#92;nttp:x'>]",
         ] {
             assert!(mentions_remote(source), "{source}");
         }

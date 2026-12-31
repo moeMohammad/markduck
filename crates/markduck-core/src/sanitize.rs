@@ -12,7 +12,7 @@ use ammonia::Builder;
 use crate::highlight;
 use crate::images::{is_data_image, parse_srcset};
 use crate::outline::ID_PREFIX;
-use crate::raw_html::{ALLOWED_TAGS, DROPPED_WITH_CONTENT};
+use crate::raw_html::{clamped_span, ALLOWED_TAGS, DROPPED_WITH_CONTENT, SPANS};
 use crate::target::{classify, Target};
 
 /// Every class MarkDuck generates, besides the `hl-` ones.
@@ -44,7 +44,21 @@ const OWN_TAGS: [&str; 2] = ["input", "section"];
 /// Where the app serves local images; see docs/ipc.md.
 const LOCAL_IMAGES: [&str; 2] = ["mdimg://localhost/", "http://mdimg.localhost/"];
 
-pub(crate) fn sanitize(html: &str, allow_remote_images: bool) -> String {
+/// For each `&` and each non-breaking space (or other character that begins with the
+/// same byte), html5ever searches the rest of the text or attribute when it writes
+/// it. Megabytes of them in one piece would take minutes. So texts are cut into
+/// pieces of about this size, and attributes that cost more than [`MAX_SEARCHED`]
+/// are dropped.
+const TEXT_PIECE: usize = 4096;
+
+/// Bytes to search for one attribute; takes a few milliseconds.
+const MAX_SEARCHED: usize = 1 << 28;
+
+/// Not an allowed element, so it is gone from the result, but the texts on its two
+/// sides stay apart. A comment would not do that for text directly in a table.
+const CUT: &str = "<x></x>";
+
+pub(crate) fn sanitize(html: String, allow_remote_images: bool) -> String {
     static BLOCKING: LazyLock<Builder<'static>> = LazyLock::new(|| builder(false));
     static ALLOWING: LazyLock<Builder<'static>> = LazyLock::new(|| builder(true));
     let builder = if allow_remote_images {
@@ -52,7 +66,43 @@ pub(crate) fn sanitize(html: &str, allow_remote_images: bool) -> String {
     } else {
         &BLOCKING
     };
-    builder.clean(html).to_string()
+    let pieces = cut_texts(&html);
+    drop(html);
+    let clean = builder.clean(&pieces);
+    let mut out = Vec::with_capacity(pieces.len());
+    drop(pieces);
+    clean.write_to(&mut out).expect("a Vec takes any bytes");
+    String::from_utf8(out).expect("made from strings")
+}
+
+/// Relies on `>` being escaped in attributes. If one is not, a cut may land in the
+/// middle of a tag, and what comes of that is still sanitized.
+fn cut_texts(html: &str) -> String {
+    let mut out = String::with_capacity(html.len() + html.len() / TEXT_PIECE * CUT.len());
+    let mut in_tag = false;
+    let mut last = 0;
+    for (i, byte) in html.bytes().enumerate() {
+        match byte {
+            b'<' => in_tag = true,
+            b'>' => in_tag = false,
+            // Neither is ever inside a character or a character reference.
+            b'&' | 0xC2 if !in_tag && i - last >= TEXT_PIECE => {
+                out.push_str(&html[last..i]);
+                out.push_str(CUT);
+                last = i;
+            }
+            _ => {}
+        }
+    }
+    out.push_str(&html[last..]);
+    out
+}
+
+fn is_slow_to_write(value: &str) -> bool {
+    value.len() > TEXT_PIECE && {
+        let searches = value.bytes().filter(|b| matches!(b, b'&' | 0xC2)).count();
+        searches.saturating_mul(value.len()) > MAX_SEARCHED
+    }
 }
 
 fn builder(allow_remote_images: bool) -> Builder<'static> {
@@ -74,10 +124,10 @@ fn builder(allow_remote_images: bool) -> Builder<'static> {
             "dir",
             "id",
             "lang",
-            "title",
         ]))
         .tag_attributes(HashMap::from([
             ("a", set(&["aria-label", "href"])),
+            ("abbr", set(&["title"])),
             ("col", set(&["span", "width"])),
             ("colgroup", set(&["span", "width"])),
             ("del", set(&["datetime"])),
@@ -86,7 +136,7 @@ fn builder(allow_remote_images: bool) -> Builder<'static> {
             ("hr", set(&["width"])),
             (
                 "img",
-                set(&["alt", "height", "sizes", "src", "srcset", "width"]),
+                set(&["alt", "height", "sizes", "src", "srcset", "title", "width"]),
             ),
             ("input", set(&["checked", "disabled", "type"])),
             ("ins", set(&["datetime"])),
@@ -126,6 +176,12 @@ fn builder(allow_remote_images: bool) -> Builder<'static> {
 }
 
 fn filter<'v>(tag: &str, name: &str, value: &'v str, allow_remote: bool) -> Option<Cow<'v, str>> {
+    if is_slow_to_write(value) {
+        return None;
+    }
+    if SPANS.iter().any(|(span, _)| *span == name) {
+        return Some(clamped_span(name, value)?.to_string().into());
+    }
     let keep = match name {
         "class" => value.split(' ').all(is_known_class),
         "id" => value.starts_with(ID_PREFIX),
@@ -183,6 +239,11 @@ mod tests {
                 "<img src=http://mdimg.localhost/1/y>",
                 "<img src=\"http://mdimg.localhost/1/y\">",
             ),
+            ("<p title=x>a</p><a title=x>b</a>", "<p>a</p><a>b</a>"),
+            (
+                "<table><tbody><tr><td colspan=x rowspan=65534>a</td></tr></tbody></table>",
+                "<table><tbody><tr><td rowspan=\"1000\">a</td></tr></tbody></table>",
+            ),
             ("<p id=app class=toolbar>a</p>", "<p>a</p>"),
             ("<p id=md-a class='md-code x'>a</p>", "<p id=\"md-a\">a</p>"),
             (
@@ -200,7 +261,7 @@ mod tests {
             ),
             ("<!-- a --><base href=x><link href=x><meta charset=x>", ""),
         ] {
-            let actual = sanitize(html, false);
+            let actual = sanitize(html.to_owned(), false);
             let sorted = |html: &str| {
                 let mut parts: Vec<_> = html.split([' ', '>']).map(str::to_owned).collect();
                 parts.sort();
@@ -209,8 +270,33 @@ mod tests {
             assert_eq!(sorted(&actual), sorted(clean), "{html} → {actual}");
         }
         assert_eq!(
-            sanitize("<img src=https://x/y><img src=//x/y>", true),
+            sanitize("<img src=https://x/y><img src=//x/y>".to_owned(), true),
             "<img src=\"https://x/y\"><img>"
         );
+    }
+
+    #[test]
+    fn long_texts_stay_whole() {
+        for text in ["&amp;", "a&nbsp;\u{a0}©", "&lt;b&gt; ", "ab\n"] {
+            let text = text.repeat(5000);
+            let html = format!("<pre>a{text}</pre>{text}<b>{text}</b>");
+            let expected = html.replace('\u{a0}', "&nbsp;");
+            assert_eq!(sanitize(html, false), expected);
+        }
+        // Text cannot be directly in a table. HTML parsers put it before.
+        let text = "a&amp;".repeat(5000);
+        assert_eq!(
+            sanitize(format!("<table>{text}<tbody>{text}</tbody></table>"), false),
+            format!("{text}{text}<table><tbody></tbody></table>")
+        );
+    }
+
+    #[test]
+    fn attributes_that_take_long_to_write_are_dropped() {
+        let image = |url: &str| sanitize(format!("<img src=\"{url}\">"), false);
+        let data = |rest: &str| format!("data:image/svg+xml,{rest}");
+        assert_eq!(image(&data(&"&amp;".repeat(100_000))), "<img>");
+        let picture = data(&("&amp;".repeat(10) + &"a".repeat(1_000_000)));
+        assert_eq!(image(&picture), format!("<img src=\"{picture}\">"));
     }
 }

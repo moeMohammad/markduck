@@ -41,5 +41,40 @@ graph TD
 ~~~
 
 ```mermaid
+graph TD
+  A@{ img: "h\nttp:evil.example/7.png" }
+```
+
+```mermaid
+graph TD
+  A@{ img: "/\t/evil.example/8.png" }
+```
+
+```mermaid
+graph TD
+  A@{ img: "\x68ttp:evil.example/9.png" }
+```
+
+```mermaid
+graph TD
+  A@{ img: "h\u0074tp:evil.example/10.png" }
+```
+
+```mermaid
+graph TD
+  A@{ img: "ht\
+    tp:evil.example/11.png" }
+```
+
+```mermaid
+graph TD
+  A@{
+    img: |
+      ht
+      tp:evil.example/12.png
+  }
+```
+
+```mermaid
 </code></pre></div><img src=x onerror=alert(1)><script>alert(1)</script>
 ```

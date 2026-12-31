@@ -26,21 +26,21 @@
 | Markup | Meaning |
 |---|---|
 | `data-sourcepos="3:1-5:20"` on block elements | Source lines, used for reading position and to keep the page still during live reload |
-| `id="md-…"` | Every id from the document, including headings, footnotes and raw HTML. App ids never start with `md-`. Links are written without the prefix (`href="#usage"`); Rust adds it when it follows them |
-| `<a href="…">` | The link exactly as written, after sanitizing. The UI passes the `href` to `follow_link` untouched |
+| `id="md-…"` | Every id from the document, including headings, footnotes and raw HTML. App ids never start with `md-`. Links are written without the prefix (`href="#usage"`); Rust adds it when it follows them. Ids of headings are those of GitHub; a heading with only a picture has none there and gets `md-heading:1` |
+| `<a href="…">` | The link exactly as written, after sanitizing, without its `title`. The UI passes the `href` to `follow_link` untouched |
 | `<details class="md-frontmatter"><summary>…</summary>…` | Frontmatter |
 | `<div class="md-code" data-lang="rust"><pre><code>…</code></pre></div>` | Every code block. The UI adds the copy button |
 | `<span class="hl-…">` | Highlighted token. The short list of classes is in `crates/markduck-core/src/highlight.rs` |
 | `<span class="md-math">TeX</span>`, `<div class="md-math md-math-display">TeX</div>` | Math source as text, rendered by KaTeX. On failure the source stays. `$$…$$` in the middle of a paragraph is a `span` with both classes |
 | `<div class="md-mermaid"><pre><code>source</code></pre></div>` | A diagram to draw |
 | `<div class="md-mermaid md-mermaid-blocked">…` | A diagram that mentions a remote address, not drawn until remote images are allowed. Counted in `remoteImages` |
-| `<span class="md-remote-image" data-src="…">alt</span>` | Placeholder for a blocked remote image. Images on network paths are counted too, but stay placeholders after **Load images** |
+| `<span class="md-remote-image" data-src="…">alt</span>` | Placeholder for a blocked remote image. An address that begins with `//` counts as `https://`. Images on network paths (`\\server`, `file://server`) get the same placeholder but are not counted in `remoteImages` and stay placeholders after **Load images** |
 | `<div class="md-alert md-alert-note"><p class="md-alert-title">Note</p>…` | GitHub alerts: `note`, `tip`, `important`, `warning`, `caution` |
 | `<div class="md-table"><table>…` | Wrapper that scrolls sideways |
 | `<input type="checkbox" disabled>` in `li.md-task` | Task list item |
 | `<sup class="md-footnote-ref"><a href="#fn:1" id="md-fnref:1:1">1</a></sup>` | A reference to footnote 1; the last number counts the references to the same footnote |
-| `<section class="md-footnotes"><ol><li id="md-fn:1">…` | The footnotes. They are numbered, not named after the author's labels. Ids of headings never contain a colon, so the two cannot collide |
-| `<a class="md-footnote-back" href="#fnref:1:1">` | The way back from a footnote, one for each reference |
+| `<section class="md-footnotes"><ol><li id="md-fn:1">…` | The footnotes. They are numbered, not named after the author's labels. Ids made from the text of a heading never contain a colon, so the two cannot collide. References after the hundredth to the same footnote have no `id` |
+| `<a class="md-footnote-back" href="#fnref:1:1">` | The way back from a footnote, one for each of the first 100 references |
 
 ## Local images
 

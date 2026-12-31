@@ -27,7 +27,11 @@ pub(crate) struct ImageMarkup {
 
 enum Source {
     Show(String),
+    /// Waits for the reader's permission.
     Blocked(String),
+    /// On a network path. Loading it could give away the reader's Windows login, so
+    /// there is nothing to offer.
+    Never(String),
     Drop,
 }
 
@@ -53,11 +57,9 @@ impl<'a> Images<'a> {
         self.picture.is_some()
     }
 
-    /// Counts something held back, once per picture. With remote images allowed,
-    /// only network paths are held back. They never load, so there is nothing to
-    /// offer the reader.
+    /// Counts something held back, once per picture.
     pub(crate) fn count_blocked(&mut self) {
-        if self.allow_remote || self.picture == Some(true) {
+        if self.picture == Some(true) {
             return;
         }
         if let Some(counted) = &mut self.picture {
@@ -95,14 +97,16 @@ impl<'a> Images<'a> {
         srcset: Option<&str>,
         attributes: &str,
     ) -> ImageMarkup {
-        let (srcset, blocked) = srcset.map_or((None, None), |value| self.srcset(value));
+        let (srcset, held_back) = srcset.map_or((None, None), |value| self.srcset(value));
         let source = match src.map(|src| self.source(src)) {
             Some(source) => source,
-            None if srcset.is_none() => blocked.map_or(Source::Drop, Source::Blocked),
+            None if srcset.is_none() => held_back.unwrap_or(Source::Drop),
             None => Source::Drop,
         };
-        if let Source::Blocked(url) = source {
+        if matches!(source, Source::Blocked(_)) {
             self.count_blocked();
+        }
+        if let Source::Blocked(url) | Source::Never(url) = source {
             let mut before = String::from("<span class=\"md-remote-image\" data-src=\"");
             push_escaped(&mut before, &url);
             before.push_str("\">");
@@ -126,10 +130,15 @@ impl<'a> Images<'a> {
         }
     }
 
-    /// Keeps the candidates that may be shown. Also returns the first one held back.
-    pub(crate) fn srcset(&mut self, value: &str) -> (Option<String>, Option<String>) {
+    /// Keeps the candidates that may be shown.
+    pub(crate) fn shown_srcset(&mut self, value: &str) -> Option<String> {
+        self.srcset(value).0
+    }
+
+    /// Also returns the first candidate held back.
+    fn srcset(&mut self, value: &str) -> (Option<String>, Option<Source>) {
         let mut kept = String::new();
-        let mut blocked = None;
+        let mut held_back = None;
         for (url, descriptor) in parse_srcset(value) {
             match self.source(url) {
                 Source::Show(url) if !is_data_image(&url) => {
@@ -142,14 +151,17 @@ impl<'a> Images<'a> {
                         kept.push_str(descriptor);
                     }
                 }
-                Source::Blocked(url) => {
+                source @ Source::Blocked(_) => {
                     self.count_blocked();
-                    blocked.get_or_insert(url);
+                    held_back.get_or_insert(source);
+                }
+                source @ Source::Never(_) => {
+                    held_back.get_or_insert(source);
                 }
                 Source::Show(_) | Source::Drop => {}
             }
         }
-        ((!kept.is_empty()).then_some(kept), blocked)
+        ((!kept.is_empty()).then_some(kept), held_back)
     }
 
     fn source(&self, url: &str) -> Source {
@@ -157,13 +169,17 @@ impl<'a> Images<'a> {
         if is_data_image(&url) {
             return Source::Show(url);
         }
+        let web = |web: Option<String>| match web {
+            Some(web) if self.allow_remote => Source::Show(web),
+            Some(_) => Source::Blocked(url.clone()),
+            None => Source::Drop,
+        };
         match classify(&url) {
-            Target::External(url) => match web_url(&url) {
-                Some(web) if self.allow_remote => Source::Show(web),
-                Some(_) => Source::Blocked(url),
-                None => Source::Drop,
+            Target::External(url) => web(web_url(&url)),
+            Target::Network(url) => match protocol_relative(&url) {
+                Some(url) => web(Some(url)),
+                None => Source::Never(url),
             },
-            Target::Network(url) => Source::Blocked(url),
             Target::Local { path, .. } => self
                 .resolve
                 .and_then(|resolve| resolve(&path))
@@ -171,6 +187,14 @@ impl<'a> Images<'a> {
             Target::Fragment(_) | Target::Unsupported(_) => Source::Drop,
         }
     }
+}
+
+/// `//host/x.png` as a web page means it. The same with a backslash anywhere in
+/// front, or with a host that Windows gives a meaning, is a network path.
+fn protocol_relative(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("//")?;
+    rest.starts_with(|c: char| c.is_alphanumeric() || c == '[')
+        .then(|| format!("https://{rest}"))
 }
 
 fn push_attribute(out: &mut String, name: &str, value: &str) {
@@ -271,13 +295,7 @@ mod tests {
             " \u{1}\thttps://x",
             "ht\ntp://x",
             "//x/y.png",
-            r"\\x\y.png",
-            r"/\x/y.png",
             "/\t/x/y.png",
-            "%5C%5Cx%5Cy.png",
-            "file://x/y.png",
-            r"\\?\UNC\x\y.png",
-            r"\\.\y",
         ] {
             let (html, blocked) = src(url, false);
             assert!(
@@ -290,10 +308,25 @@ mod tests {
 
     #[test]
     fn network_paths_never_load() {
-        for url in ["//x/y.png", r"\\x\y.png", "file://x/y.png", "%2F/x/y.png"] {
-            let (html, blocked) = src(url, true);
-            assert!(html.starts_with("<span"), "{html}");
-            assert_eq!(blocked, 0, "{url}");
+        for url in [
+            r"\\x\y.png",
+            r"/\x/y.png",
+            r"\/x/y.png",
+            "%2F/x/y.png",
+            "%5C%5Cx%5Cy.png",
+            "file://x/y.png",
+            r"\\?\UNC\x\y.png",
+            r"\\.\y",
+            "//./pipe/y",
+            "//?/UNC/x/y.png",
+            "///x/y.png",
+        ] {
+            for allow in [false, true] {
+                let (html, blocked) = src(url, allow);
+                assert!(html.starts_with("<span"), "{html}");
+                // The reader is offered to load what is counted.
+                assert_eq!(blocked, 0, "{url}");
+            }
         }
     }
 
@@ -301,6 +334,8 @@ mod tests {
     fn allowed_images() {
         for (url, shown) in [
             (r"HTTPS:\\x/y.png?a&b", "https://x/y.png?a&amp;b"),
+            ("//x/y.png", "https://x/y.png"),
+            (" /\n/x:8080/y.png", "https://x:8080/y.png"),
             ("a%20b.png", "mdimg://localhost/a b.png"),
             ("data:image/png;base64,AA", "data:image/png;base64,AA"),
         ] {

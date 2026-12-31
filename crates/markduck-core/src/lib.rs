@@ -85,16 +85,17 @@ pub fn render(bytes: &[u8], options: &RenderOptions) -> Rendered {
 
 /// `None` if the document takes far too long to parse.
 fn render_text(text: &str, options: &RenderOptions) -> Option<Rendered> {
-    let arena = comrak::Arena::new();
-    let root = parse::parse(&arena, text).ok()?;
     let images = images::Images::new(options.allow_remote_images, options.resolve_image);
-    let mut unsafe_html = String::with_capacity(text.len() * 2);
+    let mut unsafe_html = String::new();
     let highlight = text.len() <= HIGHLIGHT_LIMIT;
-    let output = html::write(root, images, highlight, &mut unsafe_html).ok()?;
+    let written = parse::with_tree(text, |root| {
+        html::write(root, images, highlight, &mut unsafe_html)
+    });
+    let output = written.ok()?.ok()?;
 
     let outline = output.outline.headings;
     Some(Rendered {
-        html: sanitize::sanitize(&unsafe_html, options.allow_remote_images),
+        html: sanitize::sanitize(unsafe_html, options.allow_remote_images),
         title: outline.first().map(|heading| heading.text.clone()),
         outline,
         remote_images: output.images.blocked,

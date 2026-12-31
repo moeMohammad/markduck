@@ -12,17 +12,26 @@ pub(crate) const ID_PREFIX: &str = "md-";
 pub(crate) struct Outline {
     pub(crate) headings: Vec<Heading>,
     slugs: Anchorizer,
+    unnamed: usize,
 }
 
 impl Outline {
     /// Records a heading and returns its id. `slug_source` is what the id is made
-    /// from. `None` if the heading has nothing to show or to link to.
+    /// from, with the spaces at its ends, as each of them becomes a dash. `None` if
+    /// the heading has nothing to show or to link to.
     pub(crate) fn add(&mut self, level: u8, text: &str, slug_source: &str) -> Option<String> {
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
         if text.is_empty() {
             return None;
         }
-        let id = format!("{ID_PREFIX}{}", self.slugs.anchorize(slug_source.trim()));
+        let id = if slug_source.is_empty() {
+            // Only a picture. On GitHub it has no id, so it must not use up one that
+            // a later heading has there. No slug holds a colon.
+            self.unnamed += 1;
+            format!("{ID_PREFIX}heading:{}", self.unnamed)
+        } else {
+            format!("{ID_PREFIX}{}", self.slugs.anchorize(slug_source))
+        };
         self.add_with_id(level, text, id.clone());
         Some(id)
     }
@@ -34,7 +43,8 @@ impl Outline {
 
 /// The text of a heading, once as shown and once as GitHub makes ids from it.
 /// They differ for emoji codes: `:duck: Notes` is shown as `🦆 Notes`, but its id
-/// is `duck-notes`.
+/// is `duck-notes`. And GitHub drops line breaks from ids, but not the spaces
+/// around a badge: `Notes [![badge](…)](…)` has the id `notes-`.
 pub(crate) fn heading_text(heading: Node<'_>) -> (String, String) {
     let (mut text, mut slug) = (String::new(), String::new());
     let mut alt = String::new();
@@ -53,7 +63,7 @@ pub(crate) fn heading_text(heading: Node<'_>) -> (String, String) {
             NodeValue::Code(code) => push(&code.literal, &code.literal),
             NodeValue::Math(math) => push(&math.literal, &math.literal),
             NodeValue::ShortCode(short) => push(&short.emoji, &short.code),
-            NodeValue::SoftBreak | NodeValue::LineBreak => push(" ", " "),
+            NodeValue::SoftBreak | NodeValue::LineBreak => push(" ", "\n"),
             value => {
                 let in_image = in_image || matches!(value, NodeValue::Image(_));
                 stack.extend(node.reverse_children().map(|child| (child, in_image)));
@@ -62,7 +72,7 @@ pub(crate) fn heading_text(heading: Node<'_>) -> (String, String) {
     }
     // A logo as the title: its description is better than nothing.
     if text.trim().is_empty() {
-        return (alt.clone(), alt);
+        return (alt, slug);
     }
     (text, slug)
 }

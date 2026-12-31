@@ -20,3 +20,7 @@ script:alert(1)'>e</a>
 [ref]
 
 [ref]: javascript:alert(1) "title"
+
+[title](https://evil.example "https://bank.example") <a href="https://evil.example" title="https://bank.example">title</a>
+<a href="https://evil.example"><abbr title="https://bank.example">title</abbr></a> <span title="https://bank.example"><a href="https://evil.example">title</a></span>
+[![title](a.png "https://bank.example")](https://evil.example) [<img src="b.png" title="https://bank.example">](https://evil.example)

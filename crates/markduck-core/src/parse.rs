@@ -1,6 +1,5 @@
 //! Text → syntax tree.
 
-use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use comrak::nodes::Node;
@@ -14,22 +13,30 @@ const TIME_LIMIT: Duration = Duration::from_secs(10);
 /// One correction can uncover the next, as in `$A/$B/$C`.
 const MAX_CORRECTIONS: usize = 5;
 
-pub(crate) fn parse<'a>(arena: &'a Arena<'a>, text: &str) -> Result<Node<'a>, ParseCancelled> {
+/// Parses the text and hands the tree to `then`. A tree is far larger than its text,
+/// so each is freed before the next one or the result of `then` is used.
+pub(crate) fn with_tree<T>(
+    text: &str,
+    then: impl FnOnce(Node<'_>) -> T,
+) -> Result<T, ParseCancelled> {
     let deadline = Instant::now() + TIME_LIMIT;
     let late = || Instant::now() > deadline;
     let mut options = options();
     options.extension.front_matter_delimiter = front_matter_delimiter(text).map(str::to_owned);
 
-    let mut root = try_parse_document(arena, text, &options, &late)?;
-    let mut text = Cow::Borrowed(text);
+    let mut corrected: Option<String> = None;
     for _ in 0..MAX_CORRECTIONS {
-        let Some(corrected) = dollars::correct(root, &text) else {
-            break;
-        };
-        root = try_parse_document(arena, &corrected, &options, &late)?;
-        text = Cow::Owned(corrected);
+        let text = corrected.as_deref().unwrap_or(text);
+        let arena = Arena::new();
+        let root = try_parse_document(&arena, text, &options, &late)?;
+        match dollars::correct(root, text) {
+            Some(better) => corrected = Some(better),
+            None => return Ok(then(root)),
+        }
     }
-    Ok(root)
+    let arena = Arena::new();
+    let text = corrected.as_deref().unwrap_or(text);
+    Ok(then(try_parse_document(&arena, text, &options, &late)?))
 }
 
 pub(crate) fn options() -> Options<'static> {

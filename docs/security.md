@@ -17,7 +17,7 @@ MarkDuck makes no network requests of its own, not even to look for updates. The
 | Get the Windows login by naming a network path (`\\server\share`, `file://server/…`), or through a symbolic link that leads to one | Such paths are never touched, not even to see whether they exist |
 | Imitate the app, for example with a fake dialog | No styles, no classes except MarkDuck's own, no landmarks such as `<nav>` |
 | Launch a program through a link | A local file that is not Markdown is shown in the file manager and never started |
-| Hide where a link goes | The real destination is shown, with look-alike letters written out |
+| Hide where a link goes | The real destination is shown, with look-alike letters written out. Tooltips from the document exist only on pictures and `<abbr>`, and not inside links |
 | Freeze the app | Limits on size, nesting, time, diagrams and formulas, listed in [product.md](product.md#limits). If the page dies all the same, it is loaded again without that document |
 
 Someone who can already change files or run programs as the user is outside this model. So is a hole in the web engine itself, although the layers below leave a document little to attack it with.
