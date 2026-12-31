@@ -2,7 +2,7 @@ import { h } from "./dom";
 
 // The fixed frame of the window. Modules fill in their own part.
 export const strip = h("div", { id: "strip", role: "tablist", "aria-label": "Open files", hidden: true });
-export const controls = h("div", { id: "controls", role: "toolbar", "aria-label": "Document" });
+export const controls = h("div", { id: "controls", role: "group", "aria-label": "Tools" });
 export const reader = h("main", { id: "reader", tabindex: "-1" });
 export const outlinePanel = h("aside", { id: "outline", "aria-label": "Outline", hidden: true });
 export const linkTarget = h("div", { id: "link-target", hidden: true, "aria-hidden": "true" });

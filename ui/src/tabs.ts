@@ -13,7 +13,7 @@ let dragging = false;
 function create(tab: Tab) {
   const name = h("span", { class: "tab-name" });
   const folder = h("span", { class: "tab-folder" });
-  const button = h("button", { type: "button", role: "tab", class: "tab" }, name, folder);
+  const button = h("button", { type: "button", role: "tab", class: "tab", "aria-controls": "reader" }, name, folder);
   const close = h("button", { type: "button", class: "tab-close", tabindex: "-1" }, icon("close"));
   const box = h("div", { class: "tab-box", role: "presentation" }, button, close);
 

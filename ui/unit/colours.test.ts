@@ -50,6 +50,8 @@ for (const [name, theme] of Object.entries(themes)) {
     expect(colours.surface.toLowerCase()).toBe(theme["code-bg"]);
     expect(colours.accent.toLowerCase()).toBe(theme.accent);
     expect(colours.line.toLowerCase()).toBe(theme["line-strong"]);
-    expect(contrast(colours.text, colours.accentSoft)).toBeGreaterThanOrEqual(4.5);
+    for (const fill of [colours.accentSoft, colours.alarm, colours.border, ...colours.series]) {
+      expect(contrast(colours.text, fill), fill).toBeGreaterThanOrEqual(4.5);
+    }
   });
 }

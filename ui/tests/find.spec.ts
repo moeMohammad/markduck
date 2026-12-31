@@ -69,7 +69,7 @@ test("keeps working through a live reload", async ({ start }) => {
   await page.keyboard.press("Enter");
   await expect(count(page)).toHaveText("2 of 2");
   await change(page, 1, { html: "<p>one duck</p><p>a new duck</p><p>two ducks</p>" });
-  await expect(count(page)).toHaveText("2 of 3");
+  await expect(count(page)).toHaveText("3 of 3");
   expect((await highlighted(page)).length + (await highlighted(page, "find-current")).length).toBe(3);
   await expect(page.locator("#find-input")).toBeFocused();
 });

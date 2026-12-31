@@ -12,6 +12,8 @@ let count = 0;
 
 function configure(theme: Theme): void {
   const c = palette[theme];
+  const all = <T>(value: T) => new Array<T>(12).fill(value);
+  const series = [...c.series, ...c.series];
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "strict",
@@ -27,6 +29,8 @@ function configure(theme: Theme): void {
     theme: "base",
     darkMode: theme === "dark",
     fontFamily: FONT,
+    // As wide as the column. The default is made for a whole screen and shrinks to dust here.
+    gantt: { useWidth: 640 },
     themeVariables: {
       darkMode: theme === "dark",
       fontFamily: FONT,
@@ -50,6 +54,33 @@ function configure(theme: Theme): void {
       noteBkgColor: c.accentSoft,
       noteTextColor: c.text,
       noteBorderColor: c.accent,
+      seriesColorArray: series,
+      plotColorArray: series,
+      cScale: series,
+      cScaleInv: all(c.line),
+      cScaleLabel: all(c.text),
+      git: series.slice(0, 8),
+      gitInv: all(c.text).slice(0, 8),
+      gitBranchLabel: all(c.text).slice(0, 8),
+      pieStrokeColor: c.bg,
+      pieOuterStrokeColor: c.bg,
+      pieSectionTextColor: c.text,
+      pieOpacity: 1,
+      sectionBkgColor: c.surface,
+      sectionBkgColor2: c.surface,
+      altSectionBkgColor: c.bg,
+      gridColor: c.border,
+      critBkgColor: c.alarm,
+      critBorderColor: c.line,
+      critTextColor: c.text,
+      doneTaskBkgColor: c.border,
+      doneTaskBorderColor: c.line,
+      activeTaskBkgColor: c.accentSoft,
+      activeTaskBorderColor: c.accent,
+      todayLineColor: c.accent,
+      rowOdd: c.bg,
+      rowEven: c.surface,
+      erMarkerFill: c.bg,
     },
   });
 }

@@ -34,6 +34,8 @@ let index: Index | null = null;
 let matches: number[] = [];
 let length = 0;
 let current = -1;
+/** The match the reader is at. A live range: it stays with its text when the document changes. */
+let place: Range | null = null;
 
 export const findOpen = () => !bar.hidden;
 
@@ -187,6 +189,7 @@ function report(speak: boolean): void {
 
 function reveal(): void {
   const range = rangeAt(matches[current] ?? -1);
+  place = range;
   if (!range) return;
   openAncestors(range.startContainer);
   // Sideways first: a long line in a code block.
@@ -257,7 +260,12 @@ async function refresh(): Promise<void> {
   await pause();
   if (!findOpen()) return;
   search();
-  current = matches.length ? Math.min(Math.max(current, 0), matches.length - 1) : -1;
+  const fresh = index as Index | null;
+  const node = place && fresh ? fresh.nodes.indexOf(place.startContainer as Text) : -1;
+  // Text that was replaced takes its range away; the same count is then the best guess.
+  const wanted = node >= 0 ? lastAtMost(matches, fresh!.starts[node]! + place!.startOffset) : current;
+  current = matches.length ? Math.min(Math.max(wanted, 0), matches.length - 1) : -1;
+  place = rangeAt(matches[current] ?? -1);
   highlight();
   report(false);
 }

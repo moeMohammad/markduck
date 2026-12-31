@@ -1,7 +1,7 @@
 import { runFrom } from "./commands";
-import { closeContextMenu } from "./contextmenu";
+import { closeContextMenu, selectAll } from "./contextmenu";
 import { closeFind, findOpen, stepMatch } from "./find";
-import { keyAction, type KeyAction } from "./keys";
+import { keyAction, letter, type KeyAction } from "./keys";
 import { closeMenu, menuOpen } from "./menu";
 import { outlineOpen, toggleOutline } from "./outline";
 import { reader } from "./shell";
@@ -33,6 +33,12 @@ function onKeyDown(event: KeyboardEvent): void {
   const modal = !!document.querySelector("dialog[open]");
   const target = event.target instanceof Element ? event.target : null;
   const typing = !!target?.closest("input, textarea");
+  // The webview would also select the outline and the notices.
+  const main = state.platform === "macos" ? event.metaKey : event.ctrlKey;
+  if (main && !event.altKey && !event.shiftKey && letter(event) === "a" && !typing && !modal) {
+    selectAll();
+    return event.preventDefault();
+  }
   const action = keyAction(event, state.platform, typing);
   const now = performance.now();
   if (action?.kind !== "g") {
