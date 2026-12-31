@@ -1,4 +1,4 @@
-/* `palette` in theme.ts repeats some of these for Mermaid. */
+/* theme-palette.ts repeats some of these for Mermaid. */
 :root {
   color-scheme: light dark;
 

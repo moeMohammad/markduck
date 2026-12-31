@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { defineConfig, type Plugin } from "vite";
+import type { Plugin } from "vite";
+import { defineConfig } from "vitest/config";
 
 /** The policy the real app runs under, so that the tests fail on anything it would block. */
 function contentSecurityPolicy(): string {
@@ -32,6 +33,7 @@ export default defineConfig(({ command, isPreview }) => ({
     strictPort: true,
     headers: command === "serve" && isPreview ? { "Content-Security-Policy": contentSecurityPolicy() } : {},
   },
+  test: { root: ".", include: ["ui/unit/**/*.test.ts"], css: true },
   build: {
     outDir: "../dist",
     emptyOutDir: true,

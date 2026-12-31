@@ -36,7 +36,7 @@ async function open(id: number, show: boolean): Promise<void> {
 }
 
 const listeners = [
-  on("document_opened", ({ tab, activate }) => void open(tab, activate || !state.active)),
+  on("document_opened", ({ tab, activate }) => void open(tab, activate || !(state.active || state.tabs.some((other) => other.wanted)))),
   on("tab_activated", ({ tab }) => void open(tab, true)),
   on("document_updated", ({ tab }) => void fetchDocument(tab)),
   on("document_missing", ({ tab: id }) => {

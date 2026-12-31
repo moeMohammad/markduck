@@ -1,7 +1,8 @@
 import mermaid from "mermaid";
 import { h, pause } from "./dom";
 import { sourceOf } from "./sources";
-import { currentTheme, palette, type Theme } from "./theme";
+import { currentTheme, type Theme } from "./theme";
+import { palette } from "./theme-palette";
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 

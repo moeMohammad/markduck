@@ -102,7 +102,7 @@ export function mountPage(tab: Tab | null, fallback?: HTMLElement): void {
 
 /** Initial scroll position of a freshly opened document. A link to a heading beats memory. */
 function place(tab: Tab, doc: Document): void {
-  tab.page!.dataset.seen = "";
+  tab.page!.dataset.seen = "yes";
   if (!tab.article) return scrollTo(0);
   if (doc.fragment && scrollToFragment(tab, doc.fragment)) return;
   tab.anchor = doc.position ? anchorFor(tab, doc.position) : null;
