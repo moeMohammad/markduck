@@ -12,9 +12,10 @@ ammonia = "4.2"
 comrak = { version = "1.5", default-features = false, features = ["shortcodes"] }
 encoding_rs = "0.8"
 serde = { version = "1", features = ["derive"] }
-# The regex engine written in Rust: it gives up on runaway patterns, and needs no C compiler.
-syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
-two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+# Oniguruma, built from bundled C: four times faster here than the Rust engine, and
+# thirteen times on first use, when patterns are compiled.
+syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig"] }
+two-face = { version = "0.5", default-features = false, features = ["syntect-onig"] }
 
 [dev-dependencies]
 insta = "1"

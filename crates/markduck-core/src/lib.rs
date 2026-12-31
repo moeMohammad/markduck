@@ -1,9 +1,12 @@
 //! Markdown → safe HTML. Knows nothing about Tauri, windows or the file system.
 
+mod escape;
+mod highlight;
 mod target;
 
 use serde::Serialize;
 
+pub use highlight::prewarm;
 pub use target::{classify, Target};
 
 /// Maps a local image reference from the document (percent-decoded, never a
