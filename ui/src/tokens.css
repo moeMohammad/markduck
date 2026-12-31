@@ -14,16 +14,14 @@
   /* Lines that carry meaning (checkboxes, focusless controls) need more contrast than hairlines. */
   --line-strong: #8a8a85;
 
-  --hl-comment: #6b6b68;
-  --hl-keyword: #8a4b08;
-  --hl-string: #3f6b2f;
-  --hl-number: #9a3b26;
-  --hl-function: #2b5c8a;
-  --hl-type: #6a4a8c;
-  --hl-variable: #1f1f1e;
-  --hl-inserted: #2f6b2f;
-  --hl-inserted-bg: #e6f0df;
-  --hl-deleted: #9a2f20;
+  /* Six hues for fourteen kinds of token: code should be easy to scan, not colourful. */
+  --hl-muted: #6b6b68;
+  --hl-amber: #8a4b08;
+  --hl-green: #3f6b2f;
+  --hl-rust: #9a3b26;
+  --hl-blue: #2b5c8a;
+  --hl-violet: #6a4a8c;
+  --hl-inserted-bg: #e4efdc;
   --hl-deleted-bg: #f8e4de;
 
   --ui-font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
@@ -45,16 +43,13 @@
     --hover: #272725;
     --line-strong: #85857f;
 
-    --hl-comment: #9a9a95;
-    --hl-keyword: #e3b368;
-    --hl-string: #a3bf8f;
-    --hl-number: #e09a80;
-    --hl-function: #93b8da;
-    --hl-type: #c0a7dc;
-    --hl-variable: #e4e4e1;
-    --hl-inserted: #a3cf8f;
+    --hl-muted: #9a9a95;
+    --hl-amber: #e3b368;
+    --hl-green: #a3bf8f;
+    --hl-rust: #e09a80;
+    --hl-blue: #93b8da;
+    --hl-violet: #c0a7dc;
     --hl-inserted-bg: #22301d;
-    --hl-deleted: #eba292;
     --hl-deleted-bg: #3a221d;
   }
 }

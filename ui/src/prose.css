@@ -445,6 +445,51 @@
   font-size: 0.86em;
 }
 
-/* ---- Highlighted code */
+/* ---- Highlighted code. The classes are listed in crates/markduck-core/src/highlight.rs. */
 
-.hl-comment { color: var(--hl-comment); font-style: italic; }
+.hl-comment {
+  color: var(--hl-muted);
+  font-style: italic;
+}
+
+.hl-operator {
+  color: var(--hl-muted);
+}
+
+.hl-keyword {
+  color: var(--hl-amber);
+}
+
+.hl-string {
+  color: var(--hl-green);
+}
+
+:is(.hl-number, .hl-constant) {
+  color: var(--hl-rust);
+}
+
+:is(.hl-function, .hl-tag) {
+  color: var(--hl-blue);
+}
+
+:is(.hl-type, .hl-attribute) {
+  color: var(--hl-violet);
+}
+
+.hl-variable {
+  color: inherit;
+}
+
+.hl-heading {
+  font-weight: 650;
+}
+
+.hl-inserted {
+  background: var(--hl-inserted-bg);
+  color: var(--hl-green);
+}
+
+.hl-deleted {
+  background: var(--hl-deleted-bg);
+  color: var(--hl-rust);
+}

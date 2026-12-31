@@ -14,8 +14,8 @@ export const readme = {
     { level: 2, text: "Harbours", id: "md-harbours" },
     { level: 2, text: "Notes", id: "md-notes" },
   ] as Heading[],
-  html: `<details class="md-frontmatter" data-sourcepos="1:1-4:3"><summary>Frontmatter</summary><div class="md-code" data-lang="yaml"><pre><code><span class="hl-property">title</span>: <span class="hl-string">Tide tables</span>
-<span class="hl-property">draft</span>: <span class="hl-constant">false</span>
+  html: `<details class="md-frontmatter" data-sourcepos="1:1-4:3"><summary>Frontmatter</summary><div class="md-code" data-lang="yaml"><pre><code><span class="hl-tag">title</span>: <span class="hl-string">Tide tables</span>
+<span class="hl-tag">draft</span>: <span class="hl-constant">false</span>
 </code></pre></div></details>
 <h1 data-sourcepos="6:1-6:13" id="md-tide-tables">Tide tables</h1>
 <p data-sourcepos="8:1-9:60">A small library that predicts high and low water for any harbour with known
