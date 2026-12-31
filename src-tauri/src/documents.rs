@@ -420,6 +420,7 @@ impl Documents {
 
     /// The page died, most likely of the document it was showing. Takes that out
     /// so that the others can return. `false` if it had been taken out already.
+    #[cfg_attr(windows, allow(dead_code))]
     pub fn blame_active(&self) -> bool {
         let mut state = self.lock();
         let id = state.active.or(state.tabs.first().map(|tab| tab.id));
@@ -852,6 +853,25 @@ mod tests {
 
     fn names(documents: &[Document]) -> Vec<&str> {
         documents.iter().map(|d| d.name.as_str()).collect()
+    }
+
+    #[test]
+    fn a_document_that_kills_the_page_is_taken_out_once() {
+        let f = Fixture::new();
+        f.write("a.md", "# A");
+        f.write("b.md", "# B");
+        f.open(&["a.md", "b.md"]);
+        let (documents, _) = f.documents.ready();
+        f.documents.set_active(Some(documents[1].tab));
+        assert!(f.documents.blame_active());
+        let (again, active) = f.documents.ready();
+        assert!(again[0].problem.is_none() && !again[0].html.is_empty());
+        assert!(again[1].problem.is_some());
+        assert_eq!(active, Some(again[1].tab));
+        // Otherwise a page that cannot start at all would be loaded forever.
+        assert!(!f.documents.blame_active());
+        let retried = f.documents.reload(again[1].tab, false).unwrap();
+        assert!(retried.problem.is_none());
     }
 
     #[test]

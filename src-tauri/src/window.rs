@@ -76,6 +76,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 
 /// A document can be too much for the page, which then dies and leaves a dead
 /// picture. Loads it again without that document.
+#[cfg_attr(windows, allow(dead_code))] // WebView2 shows a page of its own.
 pub fn revive(app: &AppHandle) {
     eprintln!("markduck: the page stopped working and is loaded again");
     let documents = &app.state::<app::Shared>().documents;
