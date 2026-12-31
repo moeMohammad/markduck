@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.moemohammad.markduck</id>
+  <name>MarkDuck</name>
+  <summary>Read Markdown files comfortably</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.moemohammad">
+    <name>MarkDuck</name>
+  </developer>
+  <description>
+    <p>
+      MarkDuck opens a Markdown file quickly and makes it pleasant to read. It is not an editor or
+      a notes app: the document is the interface.
+    </p>
+    <ul>
+      <li>GitHub-flavored Markdown, highlighted code, math and Mermaid diagrams</li>
+      <li>Reloads when the file changes on disk, without losing your place</li>
+      <li>Tabs, outline, find, print and PDF</li>
+      <li>Light and dark, following the system</li>
+      <li>Never contacts a server: remote images stay blocked until you ask for them</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">markduck.desktop</launchable>
+  <provides>
+    <binary>markduck</binary>
+    <mediatype>text/markdown</mediatype>
+  </provides>
+  <url type="homepage">https://github.com/moeMohammad/markduck</url>
+  <url type="bugtracker">https://github.com/moeMohammad/markduck/issues</url>
+  <url type="vcs-browser">https://github.com/moeMohammad/markduck</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-31"/>
+  </releases>
+</component>

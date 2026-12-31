@@ -1,0 +1,94 @@
+# The .deb and .rpm. The AppImage, .dmg and .exe come from `tauri build`.
+#
+# nfpm instead of Tauri's own bundler for these two, because Tauri names the
+# desktop file MarkDuck.desktop while the window's app id is `markduck`, which
+# leaves KDE without an icon; adds a GStreamer plugin this app has no use for;
+# and leaves empty folders behind when the .rpm is removed.
+#
+# build-linux.sh sets VERSION and BINARY, and runs nfpm from the repository root.
+name: markduck
+arch: amd64
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: 1
+maintainer: MarkDuck <moeMohammad@users.noreply.github.com>
+vendor: MarkDuck
+homepage: https://github.com/moeMohammad/markduck
+license: MIT
+section: text
+priority: optional
+description: |
+  Open Markdown files quickly and read them comfortably
+  MarkDuck shows a Markdown file as a readable document: GitHub-flavored
+  Markdown, highlighted code, math and Mermaid diagrams. It reloads when the
+  file changes and never contacts a server on its own.
+
+contents:
+  - src: ${BINARY}
+    dst: /usr/bin/markduck
+    expand: true
+    file_info: { mode: 0755 }
+  - src: src-tauri/linux/markduck.desktop
+    dst: /usr/share/applications/markduck.desktop
+    file_info: { mode: 0644 }
+  - src: src-tauri/linux/io.github.moemohammad.markduck.metainfo.xml
+    dst: /usr/share/metainfo/io.github.moemohammad.markduck.metainfo.xml
+    file_info: { mode: 0644 }
+  - src: src-tauri/linux/markduck-mime.xml
+    dst: /usr/share/mime/packages/markduck.xml
+    file_info: { mode: 0644 }
+  - src: src-tauri/icons/32x32.png
+    dst: /usr/share/icons/hicolor/32x32/apps/markduck.png
+    file_info: { mode: 0644 }
+  - src: src-tauri/icons/128x128.png
+    dst: /usr/share/icons/hicolor/128x128/apps/markduck.png
+    file_info: { mode: 0644 }
+  - src: src-tauri/icons/128x128@2x.png
+    dst: /usr/share/icons/hicolor/256x256/apps/markduck.png
+    file_info: { mode: 0644 }
+  - src: src-tauri/icons/icon.png
+    dst: /usr/share/icons/hicolor/512x512/apps/markduck.png
+    file_info: { mode: 0644 }
+  - src: src-tauri/icons/icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/markduck.svg
+    file_info: { mode: 0644 }
+  # Folders of our own have to be listed, or removing the package leaves them.
+  - dst: /usr/share/licenses/markduck
+    type: dir
+    packager: rpm
+  - src: LICENSE
+    dst: /usr/share/licenses/markduck/LICENSE
+    type: license
+    packager: rpm
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/doc/markduck/copyright
+    packager: deb
+    file_info: { mode: 0644 }
+
+deb:
+  compression: xz
+
+rpm:
+  summary: Open Markdown files quickly and read them comfortably
+  compression: xz
+
+# The floor on both is what the binary really needs: glibc 2.35 because it is
+# built on Ubuntu 22.04, and WebKitGTK 2.40 for the functions wry calls.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libwebkit2gtk-4.1-0 (>= 2.40)
+      - libgtk-3-0
+  rpm:
+    # Library names, not package names: Fedora calls the package webkit2gtk4.1,
+    # openSUSE libwebkit2gtk-4_1-0, but both provide these.
+    depends:
+      - libwebkit2gtk-4.1.so.0()(64bit)
+      - libjavascriptcoregtk-4.1.so.0()(64bit)
+      - libgtk-3.so.0()(64bit)
+      - libsoup-3.0.so.0()(64bit)
+      - libdbus-1.so.3()(64bit)
+      - libc.so.6(GLIBC_2.35)(64bit)

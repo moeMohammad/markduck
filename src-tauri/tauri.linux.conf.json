@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["appimage"],
+    "linux": {
+      "deb": { "desktopTemplate": "linux/markduck.desktop" },
+      "appimage": {
+        "files": {
+          "/usr/share/metainfo/io.github.moemohammad.markduck.metainfo.xml": "linux/io.github.moemohammad.markduck.metainfo.xml",
+          "/usr/share/licenses/markduck/LICENSE": "../LICENSE"
+        }
+      }
+    }
+  }
+}

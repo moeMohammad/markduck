@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=MarkDuck
+GenericName=Markdown Reader
+Comment=Open Markdown files quickly and read them comfortably
+Exec=markduck %F
+Icon=markduck
+Terminal=false
+StartupNotify=true
+StartupWMClass=markduck
+Categories=Utility;
+MimeType=text/markdown;
+Keywords=markdown;md;reader;viewer;preview;
