@@ -1,0 +1,255 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # A dry run: builds and tests every package, publishes nothing.
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: Go straight to the packages (dry runs only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Version and notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node packaging/set-version.mjs --check
+      - id: version
+        run: |
+          version=$(node packaging/set-version.mjs --print)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME, but the code says $version"; exit 1; }
+            node packaging/release-notes.mjs "$version" > notes.md
+          else
+            node packaging/release-notes.mjs "$version" --or-unreleased > notes.md
+          fi
+          tee -a "$GITHUB_STEP_SUMMARY" < notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
+
+  tests:
+    needs: version
+    # A tag has no inputs, so it can never skip this.
+    if: ${{ !inputs.skip_tests }}
+    uses: ./.github/workflows/ci.yml
+
+  linux:
+    name: Build for Linux
+    needs: tests
+    # Without this, skipping the tests in a dry run would skip all that follows.
+    # failure() covers every job before this one, not only the direct ones.
+    if: ${{ !failure() && !cancelled() }}
+    # The oldest system with WebKitGTK 4.1, so that the packages run on newer ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/linux-deps
+        with:
+          extra: file xdg-utils
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - name: Get nfpm
+        env:
+          VERSION: 2.49.2
+          SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
+        run: |
+          curl -fsSL -o nfpm.tar.gz "https://github.com/goreleaser/nfpm/releases/download/v$VERSION/nfpm_${VERSION}_Linux_x86_64.tar.gz"
+          echo "$SHA256  nfpm.tar.gz" | sha256sum --check
+          sudo tar -xzf nfpm.tar.gz -C /usr/local/bin nfpm
+      - run: packaging/build-linux.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: packaging/out/MarkDuck_*
+          if-no-files-found: error
+
+  macos:
+    name: Build for macOS
+    needs: tests
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npx tauri build --target universal-apple-darwin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-macos
+          path: target/universal-apple-darwin/release/bundle/dmg/MarkDuck_*_universal.dmg
+          if-no-files-found: error
+
+  windows:
+    name: Build for Windows
+    needs: tests
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: target/release/bundle/nsis/MarkDuck_*_x64-setup.exe
+          if-no-files-found: error
+
+  test-linux:
+    name: Test ${{ matrix.package }} on ${{ matrix.system }}
+    needs: linux
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: "fedora:45", package: x86_64.rpm }
+          - { system: tumbleweed, package: x86_64.rpm }
+          - { system: "debian:stable", package: amd64.deb }
+          - { system: "ubuntu:22.04", package: amd64.deb }
+          - { system: "ubuntu:24.04", package: amd64.deb }
+          - { system: "ubuntu:26.04", package: amd64.deb }
+          - { system: arch, package: x86_64.AppImage }
+          - { system: "fedora:45", package: x86_64.AppImage }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux
+          path: packaging/out
+      - run: packaging/tests/linux.sh ${{ matrix.system }} packaging/out/MarkDuck_*_${{ matrix.package }}
+      - id: name
+        if: ${{ !cancelled() }}
+        # Artifact names may not contain a colon.
+        run: |
+          echo "name=$(echo '${{ matrix.system }}-${{ matrix.package }}' | tr : -)" >> "$GITHUB_OUTPUT"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-${{ steps.name.outputs.name }}
+          path: packaging/out/tests
+          if-no-files-found: ignore
+
+  test-macos:
+    name: Test the .dmg
+    needs: macos
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-macos
+          path: packaging/out
+      - run: packaging/tests/macos.sh packaging/out/MarkDuck_*_universal.dmg
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-macos
+          path: packaging/out/tests
+          if-no-files-found: ignore
+
+  test-windows:
+    name: Test the installer
+    needs: windows
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-windows
+          path: packaging/out
+      - shell: pwsh
+        run: packaging/tests/windows.ps1 (Get-Item packaging/out/MarkDuck_*_x64-setup.exe)
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-windows
+          path: packaging/out/tests
+          if-no-files-found: ignore
+
+  draft:
+    name: Draft release
+    needs: [version, test-linux, test-macos, test-windows]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes
+      - name: Checksums
+        working-directory: release
+        run: |
+          # The names in the README's download links. A missing or renamed file
+          # has to stop the release here rather than break a link later.
+          ls "MarkDuck_${VERSION}_universal.dmg" "MarkDuck_${VERSION}_x86_64.rpm" \
+            "MarkDuck_${VERSION}_amd64.deb" "MarkDuck_${VERSION}_x86_64.AppImage" \
+            "MarkDuck_${VERSION}_x64-setup.exe"
+          sha256sum MarkDuck_* > SHA256SUMS
+          { echo; echo '```'; cat SHA256SUMS; ls -lh | awk 'NR > 1 { print $5, $9 }'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
+      # Only a draft: it is published by hand, after the checks nobody can automate.
+      - if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "MarkDuck $VERSION" --notes-file notes.md release/*

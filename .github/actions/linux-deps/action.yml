@@ -1,0 +1,14 @@
+name: Linux build libraries
+description: What a Tauri app needs to compile on Ubuntu
+inputs:
+  extra:
+    description: More packages for this job
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get -q update
+        sudo apt-get -qy install --no-install-recommends \
+          libwebkit2gtk-4.1-dev librsvg2-dev ${{ inputs.extra }}
