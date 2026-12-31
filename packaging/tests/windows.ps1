@@ -38,6 +38,20 @@ function Reg($key, $name = '') {
     return [string] $k.GetValue($name)
   } finally { $k.Close() }
 }
+# Each document has a square of its own colour. The title would be right even for a
+# file that could not be opened.
+function Shows($name, $colour) {
+  Screenshot $name
+  $wanted = [Drawing.ColorTranslator]::FromHtml($colour).ToArgb()
+  $bitmap = [Drawing.Bitmap]::new("$out\$name.png")
+  $pixels = 0
+  # Every fourth pixel both ways, because GetPixel is slow.
+  for ($y = 0; $y -lt $bitmap.Height; $y += 4) {
+    for ($x = 0; $x -lt $bitmap.Width; $x += 4) { if ($bitmap.GetPixel($x, $y).ToArgb() -eq $wanted) { $pixels++ } }
+  }
+  $bitmap.Dispose()
+  return $pixels -ge 100
+}
 function Title { (Get-Process markduck -ErrorAction Ignore | Where-Object MainWindowTitle).MainWindowTitle }
 
 $work = New-Item -ItemType Directory "$env:TEMP\markduck test $(Get-Random)" # with a space, on purpose
@@ -76,13 +90,14 @@ $app = Start-Process $exe -ArgumentList "`"$work\sample.md`"" -PassThru
 if (-not (Wait-For 60 { (Test-Path "$work\timing") -and (Select-String -Quiet shown "$work\timing") })) { Fail 'never shown' }
 if (-not (Wait-For 5 { (Title) -match 'sample\.md' })) { Fail "window title '$(Title)'" }
 Start-Sleep 3 # math and diagram arrive after the window
-Screenshot window
+if (-not (Shows window '#F2B705')) { Fail 'sample.md is not on the screen' }
 
 Step 'second launch'
 $second = Start-Process $exe -ArgumentList "`"$work\second.md`"" -PassThru
 if (-not $second.WaitForExit(20000)) { Fail 'the second launch did not hand over and exit' }
 if (-not (Wait-For 10 { (Title) -match 'second\.md' })) { Fail "the second file did not reach the window, title '$(Title)'" }
-Screenshot second
+Start-Sleep 1
+if (-not (Shows second '#2F6FED')) { Fail 'second.md is not on the screen' }
 Stop-Process -Id $app.Id
 $app.WaitForExit()
 

@@ -12,6 +12,14 @@ until_ok() { # seconds, command...
   for _ in $(seq "$tries"); do "$@" >/dev/null 2>&1 && return; sleep .1; done
   return 1
 }
+# Each document has a square of its own colour. The title would be right even for
+# a file that could not be opened.
+shows() { # screenshot, colour
+  local im=convert pixels
+  command -v magick >/dev/null && im=magick
+  pixels=$("$im" "$1" -fuzz 3% -fill black +opaque "$2" -fill white +opaque black -format '%[fx:int(mean*w*h+.5)]' info:)
+  [ "$pixels" -ge 2000 ]
+}
 
 # Relative on purpose: the AppImage runtime and WebKit both like to change folder.
 cd /tmp/docs
@@ -23,15 +31,14 @@ cat /tmp/timing | tee /out/timing.txt
 until_ok 5 xdotool search --onlyvisible --name sample.md || fail "no window titled sample.md"
 sleep 2 # math and diagram arrive after the window
 import -window root /out/window.png
-# A blank or crashed web view is a handful of flat colours; text is not.
-colours=$(identify -format %k /out/window.png)
-[ "$colours" -gt 60 ] || fail "the window looks empty ($colours colours)"
+shows /out/window.png '#F2B705' || fail "sample.md is not on the screen"
 
 timeout 20 "$APP" second.md >/tmp/second.log 2>&1 || fail "the second launch did not hand over and exit"
 until_ok 5 xdotool search --onlyvisible --name second.md || fail "the second file did not reach the window"
 [ "$(xdotool search --onlyvisible --name '\.md' | wc -l)" = 1 ] || fail "more than one window"
 sleep .5
 import -window root /out/second.png
+shows /out/second.png '#2F6FED' || fail "second.md is not on the screen"
 
 kill -0 "$app" || fail "the app went away"
 kill "$app"
