@@ -56,7 +56,7 @@ Two paths that lead to the same file, for example through a symbolic link, count
 | Raw HTML | A safe subset, among it `<details>`, `<kbd>`, `<sub>`, `<sup>`, `<img>`, `<picture>` and `align` |
 | Wide tables, code and formulas | Scroll inside their own box. The page never scrolls sideways |
 
-Which examples of the CommonMark and GitHub specifications come out differently, and why, is listed in `crates/markduck-core/tests/spec.rs`.
+MarkDuck differs from the specifications on purpose in a few places, mostly about raw HTML. `crates/markduck-core/tests/spec.rs` lists them.
 
 ### Files
 
