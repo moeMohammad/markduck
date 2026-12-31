@@ -4,6 +4,8 @@ All notable changes to MarkDuck. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
 The first version. MarkDuck opens Markdown files quickly and shows them in a quiet window that is pleasant to read, on macOS, Windows and Linux.
 
 ### Added
@@ -28,4 +30,5 @@ The first version. MarkDuck opens Markdown files quickly and shows them in a qui
 - MarkDuck was developed and tested on Fedora. On macOS and Windows, automatic tests install and start it, but no one has used it there by hand yet. Please [report](https://github.com/moeMohammad/markduck/issues) what does not work.
 - MarkDuck does not update itself. New versions appear on the releases page.
 
-[Unreleased]: https://github.com/moeMohammad/markduck/commits/main
+[Unreleased]: https://github.com/moeMohammad/markduck/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/moeMohammad/markduck/releases/tag/v1.0.0
