@@ -11,8 +11,10 @@ publish = false
 tauri-build = "2.8"
 
 [dependencies]
+dunce = "1"
 markduck-core = { path = "../crates/markduck-core" }
 notify = "9.0"
+percent-encoding = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = "2.13"
@@ -20,6 +22,22 @@ tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
 tauri-plugin-window-state = "2.5"
+
+# The clipboard. Linux goes through the GTK that is already loaded.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+arboard = { version = "3.7", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+# Hands a second launch to the running app before GTK starts. Already in the
+# tree through tauri-plugin-single-instance.
+zbus = "5.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+
+[dev-dependencies]
+tempfile = "3"
 
 [features]
 # Serves the built UI from the binary instead of the dev server. `tauri build`

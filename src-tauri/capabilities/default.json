@@ -2,6 +2,33 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "The UI may call MarkDuck's own commands and listen to its events. Nothing else.",
-  "windows": ["main"],
-  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-activated",
+    "allow-choose-editor",
+    "allow-clear-recent",
+    "allow-close-tab",
+    "allow-copy-text",
+    "allow-dismiss-file-manager-offer",
+    "allow-document",
+    "allow-follow-link",
+    "allow-load-remote-images",
+    "allow-mark",
+    "allow-navigate",
+    "allow-open-dialog",
+    "allow-open-in-editor",
+    "allow-open-paths",
+    "allow-painted",
+    "allow-print",
+    "allow-quit",
+    "allow-ready",
+    "allow-reload",
+    "allow-save-position",
+    "allow-set-file-manager",
+    "allow-set-text-size"
+  ]
 }

@@ -10,10 +10,30 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [
-      { "title": "MarkDuck", "width": 960, "height": 1000, "minWidth": 360, "minHeight": 300, "visible": false }
-    ],
-    "security": { "csp": "default-src 'none'" }
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' mdimg: http://mdimg.localhost data: https: http:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "frame-src": "'none'",
+        "object-src": "'none'",
+        "form-action": "'none'",
+        "base-uri": "'none'"
+      },
+      "devCsp": {
+        "default-src": "'none'",
+        "script-src": "'self' 'unsafe-inline'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' mdimg: http://mdimg.localhost data: https: http:",
+        "connect-src": "'self' ws://localhost:1420 ipc: http://ipc.localhost"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
   },
   "bundle": {
     "active": true,
