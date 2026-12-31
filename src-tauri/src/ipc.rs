@@ -394,7 +394,12 @@ fn pick_editor(app: &AppHandle) -> Result<Option<Editor>, String> {
 // --- Everything else -------------------------------------------------------
 
 #[command]
-fn print(app: AppHandle) -> Reply<()> {
+async fn print(app: AppHandle) -> Reply<()> {
+    // GTK's print dialog runs its own event loop. Opened while WebKit is still
+    // busy with the key press that asked for it, the page misses the next key
+    // press after the dialog is closed.
+    #[cfg(target_os = "linux")]
+    std::thread::sleep(std::time::Duration::from_millis(30));
     let window = window::main(&app).ok_or("there is no window")?;
     window.print().map_err(|error| error.to_string())
 }

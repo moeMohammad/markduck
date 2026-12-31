@@ -99,7 +99,7 @@ fn entry_text(image: &Path) -> Option<String> {
          Categories=Utility;\n\
          MimeType=text/markdown;\n\
          StartupNotify=true\n\
-         StartupWMClass={ID}\n"
+         StartupWMClass=markduck\n"
     ))
 }
 
