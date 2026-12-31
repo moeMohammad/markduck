@@ -1,0 +1,450 @@
+/* The document. Everything is in em, so text size scales the page as a whole. */
+
+.page {
+  position: relative;
+  max-width: 41em;
+  margin: 0 auto;
+  padding: 3.6em 1.6em 7em;
+  font-size: calc(17px * var(--text-size));
+  line-height: 1.65;
+  cursor: auto;
+}
+
+.notices {
+  margin-bottom: 1.6em;
+  color: var(--muted);
+  font-size: 0.82em;
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  margin: 0 0 0.3em;
+}
+
+.notice .text-button {
+  color: var(--text);
+}
+
+.doc {
+  overflow-wrap: break-word;
+}
+
+.doc > :first-child,
+.doc :is(blockquote, li, td, th, details, .md-alert) > :first-child {
+  margin-top: 0;
+}
+
+.doc :is(blockquote, li, td, th, details, .md-alert) > :last-child {
+  margin-bottom: 0;
+}
+
+/* Each paragraph finds its own direction, so Arabic or Hebrew text reads right in any document. */
+.doc :is(p, h1, h2, h3, h4, h5, h6, li, td, th, summary, dt, dd) {
+  unicode-bidi: plaintext;
+}
+
+.doc :is(p, ul, ol, dl, blockquote, .md-code, .md-table, .md-mermaid, .md-math-display, .md-alert, details) {
+  margin: 0 0 1.15em;
+}
+
+/* ---- Headings: size, weight and space, no rules */
+
+.doc :is(h1, h2, h3, h4, h5, h6) {
+  margin: 2em 0 0.6em;
+  font-weight: 650;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+
+.doc h1 {
+  margin-top: 1.6em;
+  margin-bottom: 0.7em;
+  font-size: 2.1em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
+}
+
+.doc h2 {
+  margin-top: 2.1em;
+  font-size: 1.5em;
+  letter-spacing: -0.014em;
+}
+
+.doc h3 {
+  margin-top: 1.9em;
+  font-size: 1.2em;
+  letter-spacing: -0.006em;
+}
+
+.doc :is(h4, h5, h6) {
+  font-size: 1em;
+}
+
+.doc :is(h5, h6) {
+  color: var(--muted);
+}
+
+.doc :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {
+  margin-top: 1em;
+}
+
+/* Focus goes to a heading only so that Tab continues from there. */
+.doc [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* ---- Inline */
+
+.doc a[href] {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.085em;
+  text-underline-offset: 0.2em;
+}
+
+.doc a[href]:hover {
+  text-decoration-thickness: 0.15em;
+}
+
+.doc a[href]:focus-visible {
+  border-radius: 2px;
+}
+
+/* An underline beneath a badge or a picture is noise. */
+.doc a:has(> img:only-child),
+.doc a:has(> picture) {
+  text-decoration: none;
+}
+
+.doc :is(code, kbd, samp, tt) {
+  font-family: var(--mono-font);
+  font-size: 0.87em;
+}
+
+.doc :not(pre) > code {
+  padding: 0.14em 0.36em;
+  border-radius: 4px;
+  background: var(--code-bg);
+  overflow-wrap: anywhere;
+}
+
+.doc kbd {
+  padding: 0.12em 0.42em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+.doc :is(strong, b, th, dt) {
+  font-weight: 650;
+}
+
+.doc mark {
+  background: var(--find);
+  color: inherit;
+}
+
+.doc del {
+  color: var(--muted);
+}
+
+.doc :is(sub, sup) {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.doc small {
+  font-size: 0.85em;
+}
+
+.doc img,
+.doc picture > img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.doc img[align="left"] {
+  margin: 0.3em 1.4em 0.6em 0;
+}
+
+.doc img[align="right"] {
+  margin: 0.3em 0 0.6em 1.4em;
+}
+
+.md-remote-image {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.1em 0.6em;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.md-remote-image:empty::before {
+  content: "Image";
+}
+
+/* ---- Lists */
+
+.doc :is(ul, ol) {
+  padding-inline-start: 1.55em;
+}
+
+.doc li {
+  margin: 0.3em 0;
+}
+
+.doc li > :is(p, .md-code, blockquote, .md-table) {
+  margin-bottom: 0.7em;
+}
+
+.doc li > :is(ul, ol) {
+  margin: 0.3em 0 0;
+}
+
+.doc li::marker {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc li.md-task {
+  list-style: none;
+}
+
+.doc li input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.55em 0 -1.55em;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 0.22em;
+  vertical-align: -0.12em;
+}
+
+.doc li input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.doc li input[type="checkbox"]:checked::before {
+  content: "";
+  display: block;
+  width: 0.3em;
+  height: 0.56em;
+  margin: 0.04em auto 0;
+  border: solid var(--bg);
+  border-width: 0 0.13em 0.13em 0;
+  rotate: 42deg;
+}
+
+.doc dd {
+  margin: 0 0 0.8em 1.55em;
+}
+
+/* ---- Quotes, alerts, rules */
+
+.doc blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1.2em;
+  border-inline-start: 2px solid var(--border);
+  color: var(--muted);
+}
+
+.md-alert {
+  padding-inline-start: 1.2em;
+  border-inline-start: 2px solid var(--line-strong);
+}
+
+/* The two quiet kinds stay grey; the ones that ask for attention get the accent. */
+:is(.md-alert-important, .md-alert-warning, .md-alert-caution) {
+  border-color: var(--accent);
+}
+
+.doc .md-alert-title {
+  margin-bottom: 0.25em;
+  font-weight: 650;
+}
+
+.doc hr {
+  width: 5em;
+  height: 1px;
+  margin: 3em auto;
+  border: 0;
+  background: var(--line-strong);
+}
+
+/* ---- Code */
+
+.md-code {
+  position: relative;
+}
+
+.doc pre {
+  margin: 0;
+  padding: 0.95em 1.15em;
+  border-radius: 6px;
+  background: var(--code-bg);
+  font-family: var(--mono-font);
+  font-size: 0.85em;
+  line-height: 1.6;
+  overflow-x: auto;
+  tab-size: 4;
+}
+
+.doc pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+
+.copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--muted);
+  font: 12.5px/1.5 var(--ui-font);
+  opacity: 0;
+  transition: opacity var(--fade);
+}
+
+.md-code:hover > .copy,
+.md-code:focus-within > .copy {
+  opacity: 1;
+}
+
+.copy:hover {
+  color: var(--text);
+}
+
+/* ---- Tables: lines between rows, nothing else */
+
+.md-table {
+  overflow-x: auto;
+}
+
+.doc table {
+  border-collapse: collapse;
+  font-size: 0.93em;
+  line-height: 1.5;
+}
+
+.doc :is(th, td) {
+  padding: 0.55em 1.5em 0.55em 0;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.doc :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.doc th {
+  border-bottom-color: var(--line-strong);
+}
+
+.doc [align="center"] {
+  text-align: center;
+}
+
+.doc [align="right"] {
+  text-align: right;
+}
+
+.doc [align="center"] > table {
+  margin-inline: auto;
+}
+
+/* ---- Collapsed sections, frontmatter, footnotes */
+
+.doc summary {
+  cursor: default;
+  border-radius: 3px;
+}
+
+.doc summary::marker {
+  color: var(--muted);
+}
+
+.doc details[open] > summary {
+  margin-bottom: 0.7em;
+}
+
+.md-frontmatter {
+  margin-bottom: 2.4em;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.md-footnotes {
+  margin-top: 4em;
+  color: var(--muted);
+  font-size: 0.87em;
+}
+
+.md-footnotes::before {
+  content: "";
+  display: block;
+  width: 5em;
+  height: 1px;
+  margin-bottom: 1.4em;
+  background: var(--line-strong);
+}
+
+/* ---- Math and diagrams */
+
+.md-math:not(:has(.katex)) {
+  font-family: var(--mono-font);
+  font-size: 0.87em;
+}
+
+.md-math-display {
+  overflow: auto hidden;
+  padding-block: 0.2em;
+  text-align: center;
+}
+
+.doc .katex {
+  font-size: 1.12em;
+}
+
+.doc .katex-display {
+  margin: 0;
+}
+
+.diagram,
+.diagram-print {
+  text-align: center;
+}
+
+.diagram svg,
+.diagram-print svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram-print {
+  display: none;
+}
+
+.doc .diagram-error {
+  margin: 0.5em 0 0;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+/* ---- Highlighted code */
+
+.hl-comment { color: var(--hl-comment); font-style: italic; }

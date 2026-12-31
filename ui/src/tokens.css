@@ -1,0 +1,66 @@
+/* `palette` in theme.ts repeats some of these for Mermaid. */
+:root {
+  color-scheme: light dark;
+
+  --bg: #fdfdfc;
+  --text: #1f1f1e;
+  --muted: #6b6b68;
+  --border: #e7e7e4;
+  --code-bg: #f5f5f3;
+  --accent: #b07d00;
+  --find: #ffe08a;
+  --find-current: #f2b705;
+  --hover: #efefec;
+  /* Lines that carry meaning (checkboxes, focusless controls) need more contrast than hairlines. */
+  --line-strong: #8a8a85;
+
+  --hl-comment: #6b6b68;
+  --hl-keyword: #8a4b08;
+  --hl-string: #3f6b2f;
+  --hl-number: #9a3b26;
+  --hl-function: #2b5c8a;
+  --hl-type: #6a4a8c;
+  --hl-variable: #1f1f1e;
+  --hl-inserted: #2f6b2f;
+  --hl-inserted-bg: #e6f0df;
+  --hl-deleted: #9a2f20;
+  --hl-deleted-bg: #f8e4de;
+
+  --ui-font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", "Cantarell", "Noto Sans", sans-serif;
+  --mono-font: ui-monospace, "SF Mono", "Cascadia Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --text-size: 1;
+  --fade: 140ms;
+}
+
+/* Screens only: paper is always light. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --text: #e4e4e1;
+    --muted: #9a9a95;
+    --border: #2c2c2a;
+    --code-bg: #1f1f1d;
+    --accent: #f2b705;
+    --find: #6b5200;
+    --hover: #272725;
+    --line-strong: #85857f;
+
+    --hl-comment: #9a9a95;
+    --hl-keyword: #e3b368;
+    --hl-string: #a3bf8f;
+    --hl-number: #e09a80;
+    --hl-function: #93b8da;
+    --hl-type: #c0a7dc;
+    --hl-variable: #e4e4e1;
+    --hl-inserted: #a3cf8f;
+    --hl-inserted-bg: #22301d;
+    --hl-deleted: #eba292;
+    --hl-deleted-bg: #3a221d;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0ms;
+  }
+}

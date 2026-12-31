@@ -1,0 +1,116 @@
+@page {
+  margin: 18mm 16mm;
+}
+
+@media print {
+  html,
+  body,
+  #stage,
+  #reader {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  :root {
+    color-scheme: light;
+  }
+
+  /* Paper is white already; a tinted page would print as a grey box. */
+  body {
+    background: none;
+  }
+
+  #strip,
+  #controls,
+  #outline,
+  #gone,
+  #link-target,
+  #toast,
+  #drop,
+  #about,
+  .context-menu,
+  .notices,
+  .copy,
+  .find-overlay {
+    display: none !important;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .doc summary {
+    list-style: none;
+  }
+
+  .doc summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .doc pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .doc li input[type="checkbox"] {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .md-table,
+  .md-math-display {
+    overflow: visible;
+  }
+
+  .doc table {
+    max-width: 100%;
+  }
+
+  .doc :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+
+  .doc thead {
+    display: table-header-group;
+  }
+
+  .doc :is(h1, h2, h3, h4, h5, h6, summary, .md-alert-title) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  .doc :is(pre, tr, img, .diagram, .diagram-print, .md-math-display, .md-alert, .md-remote-image) {
+    break-inside: avoid;
+  }
+
+  .doc :is(img, svg) {
+    max-height: 230mm;
+  }
+
+  .doc p,
+  .doc li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .diagram:has(+ .diagram-print) {
+    display: none;
+  }
+
+  .diagram-print {
+    display: block;
+  }
+
+  ::highlight(find),
+  ::highlight(find-current) {
+    background-color: transparent;
+    color: inherit;
+  }
+}

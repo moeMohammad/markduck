@@ -1,0 +1,721 @@
+/* The window around the document. Sizes are in px: text size changes the document, not the app. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 var(--ui-font);
+  -webkit-text-size-adjust: 100%;
+  cursor: default;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Focus rests here so that keys scroll; the whole page is not a control. */
+#reader:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-more {
+  stroke-width: 2.6;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.icon-button:hover,
+.icon-button[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  background: none;
+}
+
+.button {
+  padding: 7px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.button:hover {
+  background: var(--hover);
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.text-button {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  border-radius: 3px;
+}
+
+.text-button:hover {
+  text-decoration-thickness: 2.5px;
+}
+
+.text-button.quiet {
+  color: var(--muted);
+  text-decoration-color: var(--border);
+}
+
+/* ---- Tabs */
+
+#strip {
+  flex: none;
+  display: flex;
+  height: 38px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+
+#strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-box {
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: stretch;
+  min-width: 120px;
+  max-width: 280px;
+  color: var(--muted);
+  background: var(--bg);
+}
+
+.tab-box:hover,
+.tab-box.is-active {
+  color: var(--text);
+}
+
+/* The accent underline means "this one", here as in the outline. */
+.tab-box.is-active::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+.tab-box.is-dragging {
+  z-index: 1;
+}
+
+.tab {
+  flex: 1;
+  min-width: 0;
+  padding: 0 32px 0 14px;
+  font-size: 13px;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.tab-folder {
+  color: var(--muted);
+}
+
+.tab-folder:not(:empty)::before {
+  content: "  ";
+  white-space: pre;
+}
+
+.tab-close {
+  position: absolute;
+  inset: 9px 8px auto auto;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.tab-close .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+
+.is-active .tab-close,
+.tab-box:hover .tab-close {
+  opacity: 1;
+}
+
+.tab-close:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* ---- Reading area */
+
+#stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#reader {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  /* scroll.ts keeps the text in place; two mechanisms would fight. */
+  overflow-anchor: none;
+}
+
+/* ---- Floating controls */
+
+#controls {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--bg);
+  transition: opacity var(--fade);
+}
+
+#controls.is-away:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#find {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin-inline-end: 6px;
+  padding-inline: 12px 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+#find:focus-within {
+  border-color: var(--accent);
+}
+
+#find input {
+  width: 180px;
+  min-width: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: text;
+}
+
+/* The frame around the whole bar shows the focus. */
+#find input:focus-visible {
+  outline: none;
+}
+
+#find input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.find-count {
+  padding-inline: 10px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#find .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+::highlight(find) {
+  background-color: var(--find);
+}
+
+::highlight(find-current) {
+  background-color: var(--find-current);
+  color: #1f1f1e;
+}
+
+.find-overlay > div {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--find-current);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.find-overlay > .is-current {
+  opacity: 0.55;
+}
+
+/* ---- Menus */
+
+#menu,
+.context-menu {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px;
+  background: var(--bg);
+}
+
+#menu {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  width: 248px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  #menu,
+  .context-menu,
+  #about,
+  #toast {
+    --bg: #1f1f1d;
+    --border: #3a3a37;
+    --hover: #2e2e2b;
+  }
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 180px;
+}
+
+[role="menuitem"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  text-align: start;
+}
+
+[role="menuitem"]:hover,
+[role="menuitem"]:focus-visible {
+  background: var(--hover);
+}
+
+[role="menuitem"]:focus-visible {
+  outline-offset: -2px;
+}
+
+[role="menuitem"][aria-disabled] {
+  color: var(--muted);
+  opacity: 0.6;
+  background: none;
+}
+
+#menu kbd {
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+[role="separator"] {
+  height: 1px;
+  margin: 5px 10px;
+  background: var(--border);
+}
+
+.text-size {
+  display: flex;
+  align-items: center;
+  padding-inline-start: 10px;
+}
+
+.text-size > span {
+  flex: 1;
+}
+
+.text-size [role="menuitem"] {
+  justify-content: center;
+  width: 34px;
+  padding: 4px 0;
+  font-size: 16px;
+}
+
+.text-size .text-size-value {
+  width: 50px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Outline */
+
+#outline {
+  flex: none;
+  width: 264px;
+  overflow: hidden auto;
+  padding: 58px 14px 32px 4px;
+  border-inline-start: 1px solid var(--border);
+  background: var(--bg);
+  overscroll-behavior: contain;
+}
+
+#outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 5px 8px 5px calc(16px + var(--depth, 0) * 13px);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.outline-item:hover {
+  color: var(--text);
+}
+
+.outline-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.outline-item[aria-current] {
+  color: var(--text);
+}
+
+.outline-item[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: 7px auto 7px 4px;
+  width: 2px;
+  background: var(--accent);
+}
+
+.depth-1 { --depth: 1; }
+.depth-2 { --depth: 2; }
+.depth-3 { --depth: 3; }
+.depth-4 { --depth: 4; }
+
+@media (max-width: 899px) {
+  #outline {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 0 auto;
+    width: min(300px, 86%);
+  }
+}
+
+@media (max-width: 519px) {
+  /* The find bar takes the whole row; Esc or × brings the buttons back. */
+  #controls:has(#find:not([hidden])) {
+    left: 12px;
+    right: 12px;
+  }
+
+  #controls:has(#find:not([hidden])) > .icon-button {
+    display: none;
+  }
+
+  #find {
+    flex: 1;
+    margin: 0;
+  }
+
+  #find input {
+    flex: 1;
+    width: 0;
+  }
+}
+
+/* ---- Small texts at the edges */
+
+#link-target,
+#gone,
+#toast {
+  position: absolute;
+  margin: 0;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+#link-target {
+  z-index: 4;
+  bottom: 0;
+  left: 0;
+  max-width: min(70%, 640px);
+  padding: 4px 12px 5px;
+  border: 1px solid var(--border);
+  border-width: 1px 1px 0 0;
+  border-start-end-radius: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: ltr;
+  pointer-events: none;
+}
+
+#gone {
+  bottom: 14px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#toast {
+  z-index: 9;
+  bottom: 48px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: min(520px, calc(100% - 32px));
+  width: max-content;
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+#drop {
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  border: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  pointer-events: none;
+}
+
+/* ---- Empty and problem screens */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  min-height: 100%;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.screen-line {
+  max-width: 34em;
+  margin: 0 0 20px;
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.duck svg {
+  display: block;
+  width: 116px;
+  height: auto;
+  margin-bottom: 26px;
+}
+
+.recent {
+  width: min(340px, 100%);
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent button {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 6px;
+  text-align: start;
+}
+
+.recent button:hover {
+  background: var(--hover);
+}
+
+.recent-name {
+  flex: 0 1 auto;
+  min-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-folder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offer {
+  margin-top: 40px;
+  color: var(--muted);
+}
+
+.offer p {
+  margin: 0 0 8px;
+}
+
+.offer-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  color: var(--text);
+}
+
+/* ---- About */
+
+#about {
+  width: 320px;
+  max-width: calc(100% - 32px);
+  padding: 26px 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+#about::backdrop {
+  background: rgb(0 0 0 / 0.3);
+}
+
+#about h2 {
+  margin: 0 0 2px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+#about p {
+  margin: 0 0 8px;
+}
+
+#about h2 + p {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+
+#about a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+#about .button {
+  margin-top: 14px;
+}
+
+.selectable {
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+@media (forced-colors: active) {
+  .tab-box.is-active::after,
+  .outline-item[aria-current]::before {
+    background: Highlight;
+  }
+}

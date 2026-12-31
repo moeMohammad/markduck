@@ -1,0 +1,178 @@
+import { api, type Document, type TabId } from "./api";
+import { addCopyButtons } from "./copy";
+import { h, pause } from "./dom";
+import { updateImageNotice } from "./images";
+import { fill, patch } from "./patch";
+import { problemScreen } from "./screens";
+import {
+  anchorFor, applyAnchor, captureAnchor, flushPosition, positionOf, scrollTo, scrollToFragment,
+} from "./scroll";
+import { gone, reader } from "./shell";
+import { findTab, newTab, publish, state, type Tab } from "./state";
+import { announce, attempt } from "./toast";
+
+/** Takes a document from Rust: opens it, patches it in place, or ignores it if it is out of date. */
+export function accept(doc: Document): Tab {
+  const tab = findTab(doc.tab) ?? newTab(doc.tab);
+  const shown = tab.doc;
+  if (shown && doc.revision < shown.revision) return tab;
+
+  const inPlace = shown && tab.article && shown.path === doc.path && !shown.problem && !doc.problem;
+  tab.doc = doc;
+  if (inPlace) update(tab, shown.html, doc.html);
+  else build(tab, doc);
+
+  if (!tab.steps.length) {
+    tab.steps = [{ path: doc.path, position: null }];
+    tab.step = 0;
+  }
+  if (tab === state.active) {
+    if (!inPlace) {
+      mountPage(tab);
+      place(tab, doc);
+    }
+    refresh();
+  }
+  publish("tabs");
+  return tab;
+}
+
+function build(tab: Tab, doc: Document): void {
+  tab.anchor = null;
+  if (doc.problem) {
+    tab.article = null;
+    tab.page = problemScreen(tab, doc.problem);
+    return;
+  }
+  tab.article = h("article", { class: "doc" });
+  tab.page = h("div", { class: "page" }, h("div", { class: "notices" }), tab.article);
+  fill(tab.article, doc.html);
+  updateNotices(tab);
+}
+
+function update(tab: Tab, previous: string, next: string): void {
+  const live = tab === state.active;
+  const anchor = live ? captureAnchor(tab) : tab.anchor;
+  const position = positionOf(anchor);
+  // Neighbours to hold on to if the anchor itself is removed by this change.
+  const others = anchor && live ? following(anchor.element) : [];
+
+  patch(tab.article!, previous, next);
+  updateNotices(tab);
+
+  if (!anchor || anchor.element.isConnected || (!live && tab.article!.contains(anchor.element))) {
+    tab.anchor = anchor;
+  } else {
+    const other = others.find(([element]) => element.isConnected);
+    tab.anchor = other
+      ? { element: other[0], offset: other[1], height: 0 }
+      : anchorFor(tab, position);
+  }
+  if (live) applyAnchor(tab.anchor);
+}
+
+function following(element: Element): [Element, number][] {
+  const result: [Element, number][] = [];
+  const top = reader.getBoundingClientRect().top;
+  for (let node: Element | null = element; node && node.tagName !== "ARTICLE"; node = node.parentElement) {
+    for (let next = node.nextElementSibling; next && result.length < 12; next = next.nextElementSibling) {
+      result.push([next, top - next.getBoundingClientRect().top]);
+    }
+  }
+  return result;
+}
+
+function updateNotices(tab: Tab): void {
+  const box = tab.page!.querySelector(".notices")!;
+  const wanted = tab.doc!.notices;
+  const old = [...box.querySelectorAll(".notice-text")].map((line) => line.textContent);
+  if (wanted.join("\n") !== old.join("\n")) {
+    box.replaceChildren(...wanted.map((text) => h("p", { class: "notice notice-text" }, text)));
+    if (tab === state.active && wanted.length) announce(wanted.join(" "));
+  }
+  updateImageNotice(tab, box);
+}
+
+/** Puts the tab's page in the window without disturbing the pages of other tabs. */
+export function mountPage(tab: Tab | null, fallback?: HTMLElement): void {
+  const page = tab?.page ?? fallback;
+  if (page) reader.replaceChildren(page);
+  else reader.replaceChildren();
+}
+
+/** Initial scroll position of a freshly opened document. A link to a heading beats memory. */
+function place(tab: Tab, doc: Document): void {
+  tab.page!.dataset.seen = "";
+  if (!tab.article) return scrollTo(0);
+  if (doc.fragment && scrollToFragment(tab, doc.fragment)) return;
+  tab.anchor = doc.position ? anchorFor(tab, doc.position) : null;
+  applyAnchor(tab.anchor);
+}
+
+function refresh(): void {
+  const doc = state.active?.doc;
+  gone.hidden = !doc?.gone;
+  publish("document");
+  void decorate();
+}
+
+let decorating = 0;
+
+/** Everything the reader can do without for a moment. The window is already showing the text. */
+async function decorate(): Promise<void> {
+  const run = ++decorating;
+  await pause();
+  const tab = state.active;
+  if (run !== decorating || !tab?.article || !tab.doc) return;
+  const { article, doc } = tab;
+  const cancelled = () => run !== decorating;
+  addCopyButtons(article);
+  makeScrollable(article);
+  if (doc.hasMath) await import("./math").then((math) => math.typeset(article, cancelled)).catch(console.error);
+  if (doc.hasMermaid && !cancelled()) {
+    await import("./mermaid").then((mermaid) => mermaid.draw(article, doc.remoteAllowed, cancelled)).catch(console.error);
+  }
+  if (!cancelled()) publish("document");
+}
+
+export const redecorate = () => void decorate();
+
+/** Boxes that scroll sideways must be reachable from the keyboard; the others should not be tab stops. */
+function makeScrollable(article: HTMLElement): void {
+  const boxes = [...article.querySelectorAll<HTMLElement>(".md-code > pre, .md-table, .md-math-display")];
+  const wide = boxes.map((box) => box.scrollWidth > box.clientWidth + 1);
+  boxes.forEach((box, i) => {
+    if (wide[i]) box.tabIndex = 0;
+    else box.removeAttribute("tabindex");
+  });
+}
+
+export function activate(tab: Tab | null): void {
+  if (tab === state.active && reader.firstElementChild) return;
+  void flushPosition();
+  const first = tab && !tab.page?.dataset.seen;
+  state.active = tab;
+  if (tab?.page) {
+    mountPage(tab);
+    if (first && tab.doc) {
+      place(tab, tab.doc);
+    } else {
+      applyAnchor(tab.anchor);
+    }
+  } else {
+    mountPage(null);
+    scrollTo(0);
+  }
+  reader.focus({ preventScroll: true });
+  if (tab?.doc?.notices.length && first) announce(tab.doc.notices.join(" "));
+  void api.activated(tab?.id ?? null).catch(console.error);
+  publish("tabs");
+  refresh();
+}
+
+/** Fetches a document an event told us about. */
+export async function fetchDocument(id: TabId): Promise<void> {
+  const doc = await attempt(api.document(id));
+  // The tab may have been closed while the document was on its way.
+  if (doc && findTab(id)) accept(doc);
+}
