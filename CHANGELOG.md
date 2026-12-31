@@ -4,8 +4,28 @@ All notable changes to MarkDuck. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+The first version. MarkDuck opens Markdown files quickly and shows them in a quiet window that is pleasant to read, on macOS, Windows and Linux.
+
 ### Added
 
-- First version: opens Markdown files in a quiet, readable window on macOS, Linux and Windows.
+- **GitHub-flavored Markdown:** tables, task lists, footnotes, alerts, emoji codes and frontmatter, highlighted code with a copy button, math and Mermaid diagrams.
+- **Live reload:** a saved change appears at once, and the text you are reading stays where it is.
+- **Tabs:** several files share one window. Files that you open later join it.
+- **Links between documents**, with back and forward.
+- **Outline and find.** Find also looks inside collapsed sections.
+- **Reading position:** a document opens where you stopped reading.
+- **Remote images are blocked** until you click **Load images**. Scripts in documents never run, and MarkDuck contacts no server on its own.
+- **Print and save as PDF**, always in light colours.
+- **Open in editor**, with the application you choose.
+- **Light and dark**, following the system, and an adjustable text size.
+- **Keyboard shortcuts** for everything, including `j`, `k`, `gg`, `G` and `/`.
+- **"Open with MarkDuck"** in the file manager. MarkDuck does not make itself the default application.
+- **Packages:** `.dmg` for Apple silicon and Intel, an installer for Windows, `.rpm`, `.deb` and AppImage for Linux.
+
+### Good to know
+
+- The macOS and Windows downloads are not signed, so the system warns before the first start. The [README](https://github.com/moeMohammad/markduck#install) shows how to continue.
+- MarkDuck was developed and used on Fedora. On macOS and Windows, automatic tests install and start it, but no one has used it there by hand yet. Please [report](https://github.com/moeMohammad/markduck/issues) what does not work.
+- MarkDuck does not update itself. New versions appear on the releases page.
 
 [Unreleased]: https://github.com/moeMohammad/markduck/commits/main
