@@ -76,6 +76,9 @@ These keep a huge or malicious document from freezing the app.
 | More than 10 s of parsing | The source is shown as plain text, with a notice |
 | Nesting deeper than 100 levels | Shown without further indentation |
 | Diagram over 50,000 characters or 500 edges | Not drawn; the source is shown |
+| Formula over 20,000 characters, or over 500 if it defines macros | Not typeset; the source is shown |
+| Cells that span more than 100 columns or 1,000 rows, or 10,000 places in one document | Span less, or not at all |
+| More than 100 references to one footnote | The further ones have no way back |
 | Local image over 100 MB | Not shown |
 
 ### Live reload
