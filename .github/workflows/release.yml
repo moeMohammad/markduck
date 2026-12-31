@@ -63,7 +63,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: ./.github/actions/linux-deps
         with:
           extra: file xdg-utils
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: npm ci
       - name: Get nfpm
         env:
@@ -96,14 +96,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: npm ci
       - run: npx tauri build --target universal-apple-darwin
       - uses: actions/upload-artifact@v7
@@ -120,12 +120,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: npm ci
       - run: npx tauri build
       - uses: actions/upload-artifact@v7
@@ -243,7 +243,7 @@ jobs:
           { echo; echo '```'; cat SHA256SUMS; ls -lh | awk 'NR > 1 { print $5, $9 }'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Sizes
         working-directory: release
-        # The limits from SPEC.md. The AppImage has its own copy of WebKitGTK.
+        # The limits from docs/performance.md. The AppImage has its own copy of WebKitGTK.
         run: |
           too_big=$(find . -name '*.exe' -size +15M -o -name '*.rpm' -size +15M -o -name '*.deb' -size +15M \
             -o -name '*.dmg' -size +25M -o -name '*.AppImage' -size +100M)
