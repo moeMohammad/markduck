@@ -19,4 +19,3 @@ for ext in ["md", "markdown", "mdown", "mkd"] {
         print("FAIL: MarkDuck goes before TextEdit for .\(ext)")
     }
 }
-}
