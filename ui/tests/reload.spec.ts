@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, scrollTo, scrollTop, test, topOf } from "./app";
+import { expect, scrollTo, scrollTop, test, topOf, expectSamePlace } from "./app";
 import { change, emit } from "./backend";
 import { long, readme } from "./fixtures";
 
@@ -18,13 +18,20 @@ test("text above, below and at the reading position can change without moving it
 
   await change(page, 1, long(40, (n) => (n === 2 ? "A new paragraph near the top." : "")));
   await expect(page.getByText("A new paragraph near the top.")).toBeAttached();
-  expect(await topOf(page, target)).toBeCloseTo(before, 0);
+  expectSamePlace(await topOf(page, target), before);
 
   await change(page, 1, long(40, (n) => (n === 30 ? "Far below." : "")));
   await expect(page.getByText("Far below.")).toBeAttached();
-  expect(await topOf(page, target)).toBeCloseTo(before, 0);
+  expectSamePlace(await topOf(page, target), before);
 
   // Every old block is the same element, with new line numbers.
+  // Many saves in a row do not add up to a drift.
+  for (let i = 0; i < 20; i++) await change(page, 1, long(40, (n) => (n === 3 ? "x ".repeat(i * 9 + 1) : "")));
+  await expect(page.getByText(/^(x ){172}/)).toBeAttached();
+  expectSamePlace(await topOf(page, target), before);
+  await change(page, 1, long(40, (n) => (n === 30 ? "Far below." : "")));
+  await expect(page.getByText("Far below.")).toBeAttached();
+
   expect((await marked(page, ".doc > *")).filter((same) => !same)).toHaveLength(1);
   await expect(page.locator("#md-section-40")).toHaveAttribute("data-sourcepos", /^317:/);
 });
@@ -39,7 +46,7 @@ test("removing the block at the top edge keeps its neighbours still", async ({ s
   const next = await topOf(page, "#md-section-11");
   await change(page, 1, { html: document.html.replace(/<h2[^>]*id="md-section-10">.*?<\/h2>\n/, "") });
   await expect(page.locator("#md-section-10")).toHaveCount(0);
-  expect(await topOf(page, "#md-section-11")).toBeCloseTo(next, 0);
+  expectSamePlace(await topOf(page, "#md-section-11"), next);
 });
 
 test("at the very top, new text at the top is shown", async ({ start }) => {
@@ -124,19 +131,18 @@ test("a deleted file keeps its content and says so", async ({ start }) => {
   await expect(page.locator(".doc")).toHaveText("Back again");
 });
 
-test("the reading position is restored, and a heading link beats it", async ({ start }) => {
+test("the reading position is restored", async ({ start }) => {
   const document = long(40);
   const page = await start({ documents: [{ ...document, position: { line: 99, offset: 10 } }] });
   const top = await topOf(page, '[data-sourcepos^="99:"]');
-  expect(top).toBeCloseTo(-10, 0);
-  await page.close();
+  expectSamePlace(top, -10);
 });
 
 test("a fragment beats the remembered position", async ({ start }) => {
   const page = await start({
     documents: [{ ...long(40), position: { line: 99, offset: 10 }, fragment: "md-section-30" }],
   });
-  expect(await topOf(page, "#md-section-30")).toBeCloseTo(28, 0);
+  expectSamePlace(await topOf(page, "#md-section-30"), 28);
 });
 
 test("the text stays put when the window or the text size changes", async ({ start }) => {

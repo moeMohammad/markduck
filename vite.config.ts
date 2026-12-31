@@ -4,9 +4,7 @@ import { defineConfig } from "vitest/config";
 
 /** The policy the real app runs under, so that the tests fail on anything it would block. */
 function contentSecurityPolicy(): string {
-  let { csp } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).app.security;
-  // Until the app sets a real policy.
-  if (!csp || csp === "default-src 'none'") csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: mdimg: http://mdimg.localhost; connect-src ipc: http://ipc.localhost";
+  const { csp } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).app.security;
   if (typeof csp === "string") return csp;
   return Object.entries(csp as Record<string, string | string[]>)
     .map(([name, value]) => `${name} ${Array.isArray(value) ? value.join(" ") : value}`)

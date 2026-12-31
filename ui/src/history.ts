@@ -20,7 +20,9 @@ function push(tab: Tab, path: string): void {
 export function goToHeading(id: string): void {
   const tab = state.active;
   if (!tab?.doc) return;
-  if (id !== "md-" && id !== "" && !document.getElementById(id)) return showToast("That section is not in this document.");
+  // `#` and `#top` mean the top of the page, as in browsers.
+  const top = /^(md-)?(top)?$/i.test(id);
+  if (!top && !document.getElementById(id)) return showToast("That section is not in this document.");
   leave(tab);
   push(tab, tab.doc.path);
   if (!scrollToFragment(tab, id)) {

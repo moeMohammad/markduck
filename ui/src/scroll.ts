@@ -57,7 +57,8 @@ export function captureAnchor(tab: Tab): Anchor | null {
 let placed = -1;
 
 export function scrollTo(top: number): void {
-  reader.scrollTop = top;
+  // WebKit cuts fractions off, always in the same direction.
+  reader.scrollTop = Math.round(top);
   placed = reader.scrollTop;
 }
 

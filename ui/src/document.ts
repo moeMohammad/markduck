@@ -5,7 +5,7 @@ import { updateImageNotice } from "./images";
 import { fill, patch } from "./patch";
 import { problemScreen } from "./screens";
 import {
-  anchorFor, applyAnchor, captureAnchor, flushPosition, positionOf, scrollTo, scrollToFragment,
+  anchorFor, applyAnchor, captureAnchor, flushPosition, isOwnScroll, positionOf, scrollTo, scrollToFragment,
 } from "./scroll";
 import { gone, reader } from "./shell";
 import { findTab, newTab, publish, state, type Tab } from "./state";
@@ -52,7 +52,8 @@ function build(tab: Tab, doc: Document): void {
 
 function update(tab: Tab, previous: string, next: string): void {
   const live = tab === state.active;
-  const anchor = live ? captureAnchor(tab) : tab.anchor;
+  // Measuring again after our own scrolling would add up rounding errors, one per save.
+  const anchor = live && !isOwnScroll() ? captureAnchor(tab) : tab.anchor;
   const position = positionOf(anchor);
   // Neighbours to hold on to if the anchor itself is removed by this change.
   const others = anchor && live ? following(anchor.element) : [];

@@ -44,3 +44,5 @@ export const topOf = (page: Page, selector: string) =>
     (element) => element.getBoundingClientRect().top - document.querySelector("#reader")!.getBoundingClientRect().top,
   );
 export const control = (page: Page, name: string) => page.locator("#controls").getByRole("button", { name, exact: true });
+/** Whole pixels: WebKit cannot scroll by less. */
+export const expectSamePlace = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(1);

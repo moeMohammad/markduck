@@ -1,4 +1,4 @@
-import { control, expect, scrollTo, scrollTop, test, topOf } from "./app";
+import { control, expect, scrollTo, scrollTop, test, topOf, expectSamePlace } from "./app";
 import { calls, emit } from "./backend";
 import { long, readme } from "./fixtures";
 
@@ -32,8 +32,10 @@ test("macOS writes its shortcuts its own way", async ({ start }) => {
   await expect(page.getByRole("menuitem", { name: "Open", exact: true })).toHaveText("Open⌘O");
   await page.keyboard.press("Escape");
   // One key press that arrives as a key event and through the menu bar counts once.
-  await page.keyboard.press("Meta+Shift+O");
-  await emit(page, "menu", { command: "outline" });
+  await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", code: "KeyO", metaKey: true, shiftKey: true, cancelable: true }));
+    (window as any).mock.emit("menu", { command: "outline" });
+  });
   await expect(page.locator("#outline")).toBeVisible();
 });
 
@@ -70,7 +72,7 @@ test("the outline lists headings, follows the reader and jumps", async ({ start 
   await expect(current).not.toHaveText("Long document");
   await expect(current).toBeInViewport();
   await outline.getByRole("button", { name: "Section 12" }).click();
-  expect(await topOf(page, "#md-section-12")).toBeCloseTo(28, 0);
+  expectSamePlace(await topOf(page, "#md-section-12"), 28);
   await expect(current).toHaveText("Section 12");
   await page.keyboard.press("Alt+ArrowLeft");
   expect(await scrollTop(page)).toBeCloseTo(3000, -1);

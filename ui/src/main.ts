@@ -91,7 +91,7 @@ async function start(): Promise<void> {
   if (first && !state.active) activate(first);
   else if (!first) showEmpty();
   publish("settings");
-  void api.mark("text in page");
+  void api.mark("text-in-page");
   await attempt(api.painted());
 }
 
