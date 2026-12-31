@@ -4,6 +4,7 @@
 //! docs/ipc.md describes the markup that comes out.
 
 mod decode;
+mod dollars;
 mod entities;
 mod escape;
 mod highlight;

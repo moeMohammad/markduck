@@ -1,0 +1,46 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Math")
+remote images: 0
+math: true, mermaid: false
+notices: []
+  Math #md-math
+    The heading x^2 #md-the-heading-x2
+
+<h1 id="md-math" data-sourcepos="1:1-1:6">Math</h1>
+<p data-sourcepos="3:1-3:115">Inline <span class="md-math">E = mc^2</span> and <span class="md-math">a_1 &lt; b_2 &amp; c</span>, with backticks <span class="md-math">\sqrt{x}</span>, and in the middle <span class="md-math md-math-display">\sum_{i=1}^n i</span> of a line.</p>
+<p data-sourcepos="5:1-5:64">It costs $5 or $10, and <code>$PATH</code> is not math. Neither is $x$.</p>
+<div class="md-math md-math-display" data-sourcepos="7:1-13:2">\begin{aligned}
+  \int_0^\infty e^{-x^2}\,dx &amp;= \frac{\sqrt{\pi}}{2} \\
+
+  \nabla \times \mathbf{E} &amp;= -\frac{\partial \mathbf{B}}{\partial t}
+\end{aligned}</div>
+<div class="md-math md-math-display" data-sourcepos="15:1-15:42">x = {-b \pm \sqrt{b^2-4ac} \over 2a}</div>
+<div class="md-math md-math-display" data-sourcepos="17:1-19:3">\left( \sum_{k=1}^n a_k b_k \right)^2 \leq \left( \sum_{k=1}^n a_k^2 \right)</div>
+<ul data-sourcepos="21:1-25:4">
+<li data-sourcepos="21:1-25:4">
+<p data-sourcepos="21:3-21:21">In a list: <span class="md-math">\alpha</span></p>
+<div class="md-math md-math-display" data-sourcepos="23:3-25:4">\beta</div>
+</li>
+</ul>
+<div class="md-table">
+<table data-sourcepos="27:1-29:24">
+<thead>
+<tr data-sourcepos="27:1-27:25">
+<th>In a table</th>
+<th><span class="md-math">\gamma</span></th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="29:1-29:24">
+<td>broken</td>
+<td><span class="md-math">\frac{1}{</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="md-the-heading-x2" data-sourcepos="31:1-31:20">The heading <span class="md-math">x^2</span></h2>
+<p data-sourcepos="33:1-34:25">$$
+never closed, so not math</p>
+<p data-sourcepos="36:1-36:86">Money and shells: US$5,$10, $HOME/$USER/$SHELL, the <span class="md-math">n</span>th and <span class="md-math">x</span>s, <code>$a</code>/$b/<code>$c</code>.</p>

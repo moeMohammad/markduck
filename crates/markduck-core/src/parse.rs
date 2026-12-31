@@ -1,25 +1,33 @@
 //! Text → syntax tree.
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
-use comrak::nodes::{Node, NodeValue};
+use comrak::nodes::Node;
 use comrak::{try_parse_document, Arena, Options, ParseCancelled};
+
+use crate::dollars;
 
 /// Only a document built to be slow comes near this.
 const TIME_LIMIT: Duration = Duration::from_secs(10);
 
+/// One correction can uncover the next, as in `$A/$B/$C`.
+const MAX_CORRECTIONS: usize = 5;
+
 pub(crate) fn parse<'a>(arena: &'a Arena<'a>, text: &str) -> Result<Node<'a>, ParseCancelled> {
     let deadline = Instant::now() + TIME_LIMIT;
+    let late = || Instant::now() > deadline;
     let mut options = options();
     options.extension.front_matter_delimiter = front_matter_delimiter(text).map(str::to_owned);
 
-    let root = try_parse_document(arena, text, &options, &|| Instant::now() > deadline)?;
-    // A stray `$$` line would turn the whole rest of the document into a formula.
-    let unclosed =
-        |node: Node<'_>| matches!(&node.data().value, NodeValue::MathBlock(math) if !math.closed);
-    if root.descendants().any(unclosed) {
-        options.extension.math_dollars_block = false;
-        return try_parse_document(arena, text, &options, &|| Instant::now() > deadline);
+    let mut root = try_parse_document(arena, text, &options, &late)?;
+    let mut text = Cow::Borrowed(text);
+    for _ in 0..MAX_CORRECTIONS {
+        let Some(corrected) = dollars::correct(root, &text) else {
+            break;
+        };
+        root = try_parse_document(arena, &corrected, &options, &late)?;
+        text = Cow::Owned(corrected);
     }
     Ok(root)
 }

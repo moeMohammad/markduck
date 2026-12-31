@@ -1,0 +1,184 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Kitchen sink 🦆")
+remote images: 2
+math: false, mermaid: false
+notices: []
+  Kitchen sink 🦆 #md-kitchen-sink-duck
+    Setext heading #md-setext-heading
+    Links #md-links
+    Lists #md-lists
+      Tasks #md-tasks
+    Quotes and alerts #md-quotes-and-alerts
+    Code blocks #md-code-blocks
+    Tables #md-tables
+    Images #md-images
+    Footnotes #md-footnotes
+    Raw HTML #md-raw-html
+    Emoji #md-emoji
+    Same #md-same
+      Same #md-same-1
+        Same #md-same-2
+
+<details class="md-frontmatter" data-sourcepos="1:1-5:3"><summary>Frontmatter</summary><pre><code>title: Kitchen sink
+tags: [markdown, "a &lt; b"]
+draft: false</code></pre></details>
+<h1 id="md-kitchen-sink-duck" data-sourcepos="7:1-7:23">Kitchen <em>sink</em> 🦆</h1>
+<h2 id="md-setext-heading" data-sourcepos="9:1-10:14">Setext heading</h2>
+<p data-sourcepos="12:1-14:59">A paragraph with <em>emphasis</em>, <strong>strong</strong>, <em><strong>both</strong></em>, <del>struck</del>, <code>code &lt;b&gt;</code>, a hard<br>
+break and a backslash<br>
+break. Escapes: *not emphasis*, © &amp; &lt;tag&gt;.</p>
+<h2 id="md-links" data-sourcepos="16:1-16:8">Links</h2>
+<p data-sourcepos="18:1-20:112"><a href="https://example.com/a?b=1&amp;c=2" title="A title">inline</a>, <a href="https://example.org/ref" title="Reference title">reference</a>, <a href="docs/guide.md#set-up">another Markdown file</a>,
+<a href="#code-blocks">a heading</a>, <a href="https://example.com/auto">https://example.com/auto</a>, bare <a href="https://example.com/bare">https://example.com/bare</a>. and <a href="http://www.example.com">www.example.com</a>,
+mail to <a href="mailto:duck@example.com">duck@example.com</a>, <a href="C:\docs\notes.md">Windows</a>, <a href="my file.md">with space</a>, <a href="docs/日本語.md">unicode</a>.</p>
+<h2 id="md-lists" data-sourcepos="24:1-24:8">Lists</h2>
+<ul data-sourcepos="26:1-32:7">
+<li data-sourcepos="26:1-26:5">one</li>
+<li data-sourcepos="27:1-31:8">two
+<ul data-sourcepos="28:3-31:8">
+<li data-sourcepos="28:3-30:20">
+<p data-sourcepos="28:5-28:10">nested</p>
+<p data-sourcepos="30:5-30:20">with a paragraph</p>
+</li>
+<li data-sourcepos="31:3-31:8">
+<p data-sourcepos="31:5-31:8">more</p>
+</li>
+</ul>
+</li>
+<li data-sourcepos="32:1-32:7">three</li>
+</ul>
+<ol data-sourcepos="34:1-36:11" start="7">
+<li data-sourcepos="34:1-34:8">seven</li>
+<li data-sourcepos="35:1-36:11">eight
+<ol data-sourcepos="36:4-36:11">
+<li data-sourcepos="36:4-36:11">inner</li>
+</ol>
+</li>
+</ol>
+<h3 id="md-tasks" data-sourcepos="38:1-38:9">Tasks</h3>
+<ul data-sourcepos="40:1-42:14">
+<li class="md-task" data-sourcepos="40:1-40:11"><input type="checkbox" disabled=""> to do</li>
+<li class="md-task" data-sourcepos="41:1-42:14"><input type="checkbox" checked="" disabled=""> done with <strong>bold</strong>
+<ul data-sourcepos="42:3-42:14">
+<li class="md-task" data-sourcepos="42:3-42:14"><input type="checkbox" disabled=""> nested</li>
+</ul>
+</li>
+</ul>
+<h2 id="md-quotes-and-alerts" data-sourcepos="44:1-44:20">Quotes and alerts</h2>
+<blockquote data-sourcepos="46:1-47:23">
+<p data-sourcepos="46:3-46:9">A quote</p>
+<blockquote data-sourcepos="47:3-47:23">
+<p data-sourcepos="47:5-47:23">nested, with <code>code</code></p>
+</blockquote>
+</blockquote>
+<div class="md-alert md-alert-note" data-sourcepos="49:1-50:21">
+<p class="md-alert-title">Note</p>
+<p data-sourcepos="50:3-50:21">Useful information.</p>
+</div>
+<div class="md-alert md-alert-tip" data-sourcepos="52:1-53:17">
+<p class="md-alert-title">Tip</p>
+<p data-sourcepos="53:3-53:17">Helpful advice.</p>
+</div>
+<div class="md-alert md-alert-important" data-sourcepos="55:1-56:18">
+<p class="md-alert-title">Important</p>
+<p data-sourcepos="56:3-56:18">Key information.</p>
+</div>
+<div class="md-alert md-alert-warning" data-sourcepos="58:1-61:15">
+<p class="md-alert-title">Warning</p>
+<p data-sourcepos="59:3-59:9">Urgent.</p>
+<ul data-sourcepos="61:3-61:15">
+<li data-sourcepos="61:3-61:15">with a list</li>
+</ul>
+</div>
+<div class="md-alert md-alert-caution" data-sourcepos="63:1-64:17">
+<p class="md-alert-title">Mind the gap</p>
+<p data-sourcepos="64:3-64:17">A custom title.</p>
+</div>
+<h2 id="md-code-blocks" data-sourcepos="66:1-66:14">Code blocks</h2>
+<div class="md-code" data-lang="rust" data-sourcepos="68:1-72:3"><pre><code><span class="hl-keyword">fn</span> <span class="hl-function">main</span>() {
+    <span class="hl-function">println!</span>(<span class="hl-string">"Hello, &lt;world&gt;"</span>); <span class="hl-comment">// comment</span>
+}
+</code></pre></div>
+<div class="md-code" data-lang="js" data-sourcepos="74:1-76:3"><pre><code><span class="hl-keyword">const</span> a <span class="hl-operator">=</span> <span class="hl-keyword">`</span><span class="hl-string">x</span> <span class="hl-keyword">${</span><span class="hl-number">1</span> <span class="hl-operator">+</span> <span class="hl-number">2</span><span class="hl-keyword">}`</span>;
+</code></pre></div>
+<div class="md-code" data-sourcepos="78:1-80:3"><pre><code>plain &lt;text&gt;
+</code></pre></div>
+<div class="md-code" data-sourcepos="82:5-82:19"><pre><code>indented &amp; code
+</code></pre></div>
+<div class="md-code" data-lang="unknown-language" data-sourcepos="84:1-86:3"><pre><code>left alone
+</code></pre></div>
+<h2 id="md-tables" data-sourcepos="88:1-88:9">Tables</h2>
+<div class="md-table">
+<table data-sourcepos="90:1-93:14">
+<thead>
+<tr data-sourcepos="90:1-90:25">
+<th align="left">Left</th>
+<th align="center">Centre</th>
+<th align="right">Right</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="92:1-92:20">
+<td align="left">a</td>
+<td align="center"><code>b | c</code></td>
+<td align="right">1</td>
+</tr>
+<tr data-sourcepos="93:1-93:14">
+<td align="left"><em>d</em></td>
+<td align="center"></td>
+<td align="right">22</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="md-images" data-sourcepos="95:1-95:9">Images</h2>
+<p data-sourcepos="97:1-98:75"><img src="mdimg://localhost/1/images%2Fduck%20pond.png" alt="Local" title="A pond"> <span class="md-remote-image" data-src="https://example.com/badge.svg">Remote</span>
+<a href="https://example.com/build"><span class="md-remote-image" data-src="https://example.com/build.svg">Linked badge</span></a></p>
+<h2 id="md-footnotes" data-sourcepos="100:1-100:12">Footnotes</h2>
+<p data-sourcepos="102:1-102:51">First<sup class="md-footnote-ref"><a href="#fn:1" id="md-fnref:1:1">1</a></sup>, second<sup class="md-footnote-ref"><a href="#fn:2" id="md-fnref:2:1">2</a></sup>, first again<sup class="md-footnote-ref"><a href="#fn:1" id="md-fnref:1:2">1</a></sup>.</p>
+<h2 id="md-raw-html" data-sourcepos="112:1-112:11">Raw HTML</h2>
+<details data-sourcepos="114:1-115:35">
+<summary>More <b>here</b></summary>
+<p data-sourcepos="117:1-117:20">Markdown <strong>inside</strong>.</p>
+<div class="md-code" data-lang="sh" data-sourcepos="119:1-121:3"><pre><code><span class="hl-function">echo</span> <span class="hl-string">"still highlighted"</span>
+</code></pre></div>
+</details>
+<p align="center" data-sourcepos="125:1-128:4">
+  <img src="mdimg://localhost/1/logo.png" alt="Logo" width="120"><br>
+  Press <kbd>Ctrl</kbd>+<kbd>C</kbd>, H<sub>2</sub>O, x<sup>2</sup>
+</p>
+<div class="md-table"><table data-sourcepos="130:1-132:8">
+<tbody><tr><th>Raw</th><th align="right">Table</th></tr>
+<tr><td>
+<ul data-sourcepos="134:1-134:13">
+<li data-sourcepos="134:1-134:13">with a list</li>
+</ul>
+</td><td>b</td></tr>
+</tbody></table></div>
+<picture>
+  <source srcset="mdimg://localhost/1/dark.png 1x, mdimg://localhost/1/dark%402x.png 2x" media="(prefers-color-scheme: dark)">
+  <img src="mdimg://localhost/1/light.png" alt="Themed">
+</picture>
+<h2 id="md-emoji" data-sourcepos="144:1-144:8">Emoji</h2>
+<p data-sourcepos="146:1-146:33">🚀 👍 :not-an-emoji: 🦆</p>
+<h2 id="md-same" data-sourcepos="148:1-148:7">Same</h2>
+<h3 id="md-same-1" data-sourcepos="150:1-150:8">Same</h3>
+<h4 id="md-same-2" data-sourcepos="152:1-152:9">Same</h4>
+<hr data-sourcepos="154:1-154:5">
+<p data-sourcepos="156:1-156:8">The end.</p>
+<section class="md-footnotes">
+<ol>
+<li id="md-fn:1" data-sourcepos="104:1-104:21">
+<p data-sourcepos="104:9-104:21">A short note. <a class="md-footnote-back" href="#fnref:1:1" aria-label="Back to reference 1">↩︎</a> <a class="md-footnote-back" href="#fnref:1:2" aria-label="Back to reference 1">↩︎</a> </p>
+</li>
+<li id="md-fn:2" data-sourcepos="105:1-109:16">
+<p data-sourcepos="105:15-105:27">A longer one.</p>
+<p data-sourcepos="107:5-107:39">With a second paragraph and <code>code</code>.</p>
+<ul data-sourcepos="109:5-109:16">
+<li data-sourcepos="109:5-109:16">and a list</li>
+</ul>
+ <a class="md-footnote-back" href="#fnref:2:1" aria-label="Back to reference 2">↩︎</a></li>
+</ol>
+</section>

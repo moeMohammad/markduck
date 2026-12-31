@@ -91,7 +91,7 @@ fn builder(allow_remote_images: bool) -> Builder<'static> {
                 "img",
                 set(&["alt", "height", "sizes", "src", "srcset", "width"]),
             ),
-            ("input", set(&["checked"])),
+            ("input", set(&["checked", "disabled", "type"])),
             ("ins", set(&["datetime"])),
             ("li", set(&["value"])),
             ("ol", set(&["reversed", "start", "type"])),

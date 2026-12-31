@@ -1,0 +1,13 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Größe in UTF-16")
+remote images: 0
+math: false, mermaid: false
+notices: []
+  Größe in UTF-16 #md-größe-in-utf-16
+
+<h1 id="md-größe-in-utf-16" data-sourcepos="1:1-1:19">Größe in UTF-16</h1>
+<p data-sourcepos="3:1-3:52">Curly “quotes”, a 🦆 and Windows line endings.</p>
+<div class="md-code" data-lang="rust" data-sourcepos="5:1-7:3"><pre><code><span class="hl-keyword">fn</span> <span class="hl-function">main</span>() {}
+</code></pre></div>

@@ -109,10 +109,9 @@ fn address(node: Node<'_>) -> *const () {
 /// The language from the text after ```` ``` ````: `rust` from `rust,ignore`,
 /// `js` from `js {1,3}`, `python` from `{.python}`.
 fn language(info: &str) -> &str {
-    info.trim_start_matches(['{', '.', ' '])
-        .split([' ', '\t', ',', '{', '}', ':', ';'])
-        .next()
-        .unwrap_or_default()
+    let info = info.trim_start_matches(['{', '.', ' ']);
+    let is_part = |c: char| c.is_alphanumeric() || matches!(c, '+' | '#' | '-' | '_' | '.');
+    &info[..info.find(|c| !is_part(c)).unwrap_or(info.len())]
 }
 
 fn node(context: &mut Ctx<'_, '_, '_>, node: Node<'_>, entering: bool) -> Rendering {
@@ -207,6 +206,12 @@ fn node(context: &mut Ctx<'_, '_, '_>, node: Node<'_>, entering: bool) -> Render
             write_footnote(context, node, definition, entering)?;
         }
         NodeValue::Paragraph => {
+            if let Some(tex) = only_display_math(node) {
+                if entering {
+                    write_math_block(context, node, &tex)?;
+                }
+                return Ok(ChildRendering::Skip);
+            }
             if let (false, Some(definition)) = (entering, footnote_ending_with(node)) {
                 write_back_links(context, &definition)?;
             }
@@ -505,6 +510,18 @@ fn write_back_links(
     Ok(())
 }
 
+/// The formula of a paragraph that holds only `$$…$$`. It becomes a block.
+fn only_display_math(paragraph: Node<'_>) -> Option<String> {
+    let only = paragraph.first_child()?;
+    if only.next_sibling().is_some() || footnote_ending_with(paragraph).is_some() {
+        return None;
+    }
+    match &only.data().value {
+        NodeValue::Math(math) if math.display_math => Some(math.literal.clone()),
+        _ => None,
+    }
+}
+
 /// The footnote that ends with this paragraph; its back links go on the last line.
 fn footnote_ending_with(paragraph: Node<'_>) -> Option<NodeFootnoteDefinition> {
     if paragraph.next_sibling().is_some() {
@@ -535,6 +552,7 @@ mod tests {
             ("{r, echo=FALSE}", "r"),
             ("diff:src/a.rs", "diff"),
             ("c++", "c++"),
+            ("\"><b>", ""),
             ("", ""),
         ] {
             assert_eq!(language(info), lang, "{info}");

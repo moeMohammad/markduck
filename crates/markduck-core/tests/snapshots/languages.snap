@@ -1,0 +1,115 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Code in many languages")
+remote images: 0
+math: false, mermaid: false
+notices: []
+  Code in many languages #md-code-in-many-languages
+
+<h1 id="md-code-in-many-languages" data-sourcepos="1:1-1:24">Code in many languages</h1>
+<div class="md-code" data-lang="bash" data-sourcepos="3:1-9:3"><pre><code><span class="hl-comment">#!/usr/bin/env bash</span>
+<span class="hl-function">set</span> -euo pipefail
+<span class="hl-keyword">for</span> file <span class="hl-keyword">in</span> <span class="hl-string">"</span><span class="hl-variable">$HOME</span><span class="hl-string">"</span>/<span class="hl-operator">*</span>.md<span class="hl-operator">;</span> <span class="hl-keyword">do</span>
+  <span class="hl-function">echo</span> <span class="hl-string">"Found</span> <span class="hl-variable">${file</span><span class="hl-operator">##*</span><span class="hl-variable">/}</span><span class="hl-string">"</span> <span class="hl-operator">&amp;&amp;</span> <span class="hl-function">grep</span> <span class="hl-variable">-c --color</span><span class="hl-operator">=</span>never <span class="hl-string">'^#' "</span><span class="hl-variable">$file</span><span class="hl-string">"</span> <span class="hl-comment"># count</span>
+<span class="hl-keyword">done</span>
+</code></pre></div>
+<div class="md-code" data-lang="console" data-sourcepos="11:1-13:3"><pre><code><span class="hl-function">$</span> npm install <span class="hl-variable">--save-dev</span> vite
+</code></pre></div>
+<div class="md-code" data-lang="rust" data-sourcepos="15:1-32:3"><pre><code><span class="hl-keyword">use</span> std::collections::HashMap;
+
+<span class="hl-comment">/// A duck.</span>
+#[<span class="hl-attribute">derive</span>(Debug, Clone)]
+<span class="hl-keyword">pub struct</span> <span class="hl-type">Duck</span>&lt;<span class="hl-keyword">'a</span>&gt; {
+    name: <span class="hl-operator">&amp;</span><span class="hl-keyword">'a str</span>,
+    age: <span class="hl-keyword">u32</span>,
+}
+
+<span class="hl-keyword">impl</span>&lt;<span class="hl-keyword">'a</span>&gt; <span class="hl-type">Duck</span>&lt;<span class="hl-keyword">'a</span>&gt; {
+    <span class="hl-keyword">pub const</span> <span class="hl-constant">LEGS</span>: <span class="hl-keyword">usize</span> <span class="hl-operator">=</span> <span class="hl-number">2</span>;
+    <span class="hl-keyword">pub fn</span> <span class="hl-function">quack</span>(<span class="hl-operator">&amp;</span><span class="hl-variable">self</span>, <span class="hl-variable">times</span>: <span class="hl-keyword">usize</span>) -&gt; <span class="hl-type">Option</span>&lt;<span class="hl-type">String</span>&gt; {
+        <span class="hl-keyword">if</span> times <span class="hl-operator">==</span> <span class="hl-number">0</span> { <span class="hl-keyword">return</span> <span class="hl-type">None</span>; }
+        <span class="hl-type">Some</span>(<span class="hl-function">format!</span>(<span class="hl-string">"</span><span class="hl-constant">{}\n</span><span class="hl-string">"</span>, <span class="hl-keyword">self</span>.name).<span class="hl-function">repeat</span>(times))
+    }
+}
+</code></pre></div>
+<div class="md-code" data-lang="typescript" data-sourcepos="34:1-44:3"><pre><code><span class="hl-keyword">import</span> { readFile } <span class="hl-keyword">from</span> <span class="hl-string">"node:fs/promises"</span>;
+
+@sealed
+<span class="hl-keyword">export class</span> <span class="hl-type">Duck</span> <span class="hl-keyword">extends</span> <span class="hl-type">Bird</span> <span class="hl-keyword">implements</span> <span class="hl-type">Quacks</span> {
+  <span class="hl-keyword">constructor</span>(<span class="hl-keyword">private readonly</span> <span class="hl-variable">name</span><span class="hl-operator">:</span> <span class="hl-type">string</span>, <span class="hl-keyword">public</span> <span class="hl-variable">age</span> <span class="hl-operator">=</span> <span class="hl-number">0x2a</span>) { <span class="hl-keyword">super</span>(); }
+  <span class="hl-keyword">async</span> <span class="hl-function">quack</span>(<span class="hl-variable">times</span><span class="hl-operator">:</span> <span class="hl-type">number</span>)<span class="hl-operator">:</span> <span class="hl-type">Promise</span>&lt;<span class="hl-type">string</span> <span class="hl-operator">|</span> <span class="hl-type">null</span>&gt; {
+    <span class="hl-keyword">return</span> times <span class="hl-operator">&gt;</span> <span class="hl-number">0</span> <span class="hl-operator">&amp;&amp;</span> <span class="hl-keyword">this</span>.name <span class="hl-operator">?</span> <span class="hl-string">`</span>${<span class="hl-keyword">this</span>.name}<span class="hl-string">:</span> ${<span class="hl-string">"quack "</span>.<span class="hl-function">repeat</span>(times)}<span class="hl-string">`</span> <span class="hl-operator">:</span> <span class="hl-constant">null</span>;
+  }
+}
+</code></pre></div>
+<div class="md-code" data-lang="jsx" data-sourcepos="46:1-48:3"><pre><code><span class="hl-keyword">const</span> <span class="hl-function">App</span> <span class="hl-operator">=</span> ({ <span class="hl-variable">name</span> }) <span class="hl-keyword">=&gt;</span> &lt;<span class="hl-type">Duck</span> <span class="hl-attribute">className</span><span class="hl-operator">=</span><span class="hl-string">"wet"</span> <span class="hl-attribute">name</span><span class="hl-operator">=</span>{name} <span class="hl-attribute">onClick</span><span class="hl-operator">=</span>{() <span class="hl-keyword">=&gt;</span> <span class="hl-function">quack</span>(<span class="hl-number">1</span>)}&gt;Hi&lt;/<span class="hl-type">Duck</span>&gt;;
+</code></pre></div>
+<div class="md-code" data-lang="python" data-sourcepos="50:1-60:3"><pre><code><span class="hl-keyword">from</span> dataclasses <span class="hl-keyword">import</span> dataclass
+
+@<span class="hl-attribute">dataclass</span>(<span class="hl-variable">frozen</span><span class="hl-operator">=</span><span class="hl-constant">True</span>)
+<span class="hl-keyword">class</span> <span class="hl-type">Duck</span>:
+    <span class="hl-comment">"""A duck."""</span>
+    name: <span class="hl-type">str</span> <span class="hl-operator">=</span> <span class="hl-string">"Donald"</span>
+
+    <span class="hl-keyword">def</span> <span class="hl-function">quack</span>(<span class="hl-variable">self</span>, <span class="hl-variable">times</span>: <span class="hl-type">int</span> <span class="hl-operator">=</span> <span class="hl-number">1</span>) -&gt; <span class="hl-type">str</span>:
+        <span class="hl-keyword">return</span> <span class="hl-string">f"</span>{<span class="hl-keyword">self</span>.name}<span class="hl-string">:</span> {<span class="hl-string">'quack'</span> <span class="hl-operator">*</span> times<span class="hl-keyword">!r</span>}<span class="hl-string">"</span> <span class="hl-keyword">if</span> times <span class="hl-keyword">else</span> <span class="hl-constant">None</span>  <span class="hl-comment"># maybe</span>
+</code></pre></div>
+<div class="md-code" data-lang="json" data-sourcepos="62:1-64:3"><pre><code>{ <span class="hl-tag">"name"</span>: <span class="hl-string">"duck"</span>, <span class="hl-tag">"legs"</span>: <span class="hl-number">2</span>, <span class="hl-tag">"wet"</span>: <span class="hl-constant">true</span>, <span class="hl-tag">"eggs"</span>: <span class="hl-constant">null</span>, <span class="hl-tag">"tags"</span>: [<span class="hl-string">"a</span><span class="hl-constant">\n</span><span class="hl-string">"</span>] }
+</code></pre></div>
+<div class="md-code" data-lang="yaml" data-sourcepos="66:1-71:3"><pre><code><span class="hl-tag">name</span>: <span class="hl-string">duck</span>
+<span class="hl-tag">legs</span>: <span class="hl-number">2</span>
+<span class="hl-tag">wet</span>: <span class="hl-constant">true</span> <span class="hl-comment"># always</span>
+<span class="hl-tag">tags</span>: [<span class="hl-string">"a"</span>, <span class="hl-string">b</span>]
+</code></pre></div>
+<div class="md-code" data-lang="toml" data-sourcepos="73:1-78:3"><pre><code>[<span class="hl-heading">package</span>]
+<span class="hl-tag">name</span> = <span class="hl-string">"duck"</span>
+<span class="hl-tag">legs</span> = <span class="hl-number">2</span>
+<span class="hl-tag">wet</span> = <span class="hl-constant">true</span>
+</code></pre></div>
+<div class="md-code" data-lang="diff" data-sourcepos="80:1-86:3"><pre><code>diff --git a/a.md b/a.md
+<span class="hl-comment">@@ -1,2 +1,2 @@</span>
+<span class="hl-deleted">-old line</span>
+<span class="hl-inserted">+new line</span>
+ same
+</code></pre></div>
+<div class="md-code" data-lang="html" data-sourcepos="88:1-92:3"><pre><code>&lt;!<span class="hl-keyword">DOCTYPE</span> <span class="hl-constant">html</span>&gt;
+&lt;<span class="hl-tag">a</span> <span class="hl-attribute">class</span>=<span class="hl-string">"duck"</span> <span class="hl-attribute">href</span>=<span class="hl-string">"#x"</span>&gt;Quack <span class="hl-constant">&amp;amp;</span> run&lt;/<span class="hl-tag">a</span>&gt; <span class="hl-comment">&lt;!-- comment --&gt;</span>
+&lt;<span class="hl-tag">script</span>&gt;<span class="hl-function">alert</span>(<span class="hl-string">"only text"</span>);&lt;/<span class="hl-tag">script</span>&gt;
+</code></pre></div>
+<div class="md-code" data-lang="css" data-sourcepos="94:1-98:3"><pre><code><span class="hl-keyword">@media</span> (<span class="hl-attribute">min-width</span>: <span class="hl-number">40em</span>) {
+  <span class="hl-attribute">.duck</span>:hover &gt; <span class="hl-attribute">#pond</span> { <span class="hl-attribute">color</span>: <span class="hl-constant">#f2b705</span>; <span class="hl-attribute">margin</span>: <span class="hl-number">0 1.5rem</span>; <span class="hl-type">--x</span>: <span class="hl-function">var</span>(<span class="hl-type">--y</span>, "a"); }
+}
+</code></pre></div>
+<div class="md-code" data-lang="c" data-sourcepos="100:1-104:3"><pre><code><span class="hl-keyword">#include</span> <span class="hl-string">&lt;stdio.h&gt;</span>
+<span class="hl-keyword">#define</span> <span class="hl-constant">LEGS</span> <span class="hl-number">2</span>
+<span class="hl-keyword">int</span> <span class="hl-function">main</span>(<span class="hl-keyword">void</span>) { <span class="hl-function">printf</span>(<span class="hl-string">"</span><span class="hl-constant">%d\n</span><span class="hl-string">"</span>, LEGS); <span class="hl-keyword">return</span> <span class="hl-number">0</span>; }
+</code></pre></div>
+<div class="md-code" data-lang="go" data-sourcepos="106:1-115:3"><pre><code><span class="hl-keyword">package</span> main
+
+<span class="hl-keyword">import</span> <span class="hl-string">"fmt"</span>
+
+<span class="hl-keyword">func</span> (<span class="hl-variable">d</span> <span class="hl-operator">*</span><span class="hl-keyword">Duck</span>) <span class="hl-function">Quack</span>(<span class="hl-variable">n</span> <span class="hl-type">int</span>) <span class="hl-type">error</span> {
+	fmt.<span class="hl-function">Printf</span>(<span class="hl-string">"</span><span class="hl-constant">%s %d\n</span><span class="hl-string">"</span>, d.Name, n)
+	<span class="hl-keyword">return</span> <span class="hl-constant">nil</span>
+}
+</code></pre></div>
+<div class="md-code" data-lang="java" data-sourcepos="117:1-120:3"><pre><code>@<span class="hl-attribute">Override</span>
+<span class="hl-keyword">public final class</span> <span class="hl-type">Duck</span>&lt;<span class="hl-variable">T</span> <span class="hl-keyword">extends</span> <span class="hl-type">Bird</span>&gt; { <span class="hl-keyword">private static final int</span> <span class="hl-constant">LEGS</span> <span class="hl-operator">=</span> <span class="hl-number">2</span>; }
+</code></pre></div>
+<div class="md-code" data-lang="sql" data-sourcepos="122:1-124:3"><pre><code><span class="hl-keyword">SELECT</span> name, <span class="hl-function">COUNT</span>(<span class="hl-keyword">*</span>) <span class="hl-keyword">FROM</span> ducks <span class="hl-keyword">WHERE</span> legs <span class="hl-operator">=</span> <span class="hl-number">2</span> <span class="hl-operator">AND</span> name <span class="hl-operator">LIKE</span> <span class="hl-string">'D%'</span> <span class="hl-keyword">GROUP BY</span> name; <span class="hl-comment">-- all</span>
+</code></pre></div>
+<div class="md-code" data-lang="dockerfile" data-sourcepos="126:1-129:3"><pre><code><span class="hl-keyword">FROM</span> rust:<span class="hl-type">1.90</span> <span class="hl-keyword">AS</span> build
+<span class="hl-keyword">RUN</span> cargo build --release
+</code></pre></div>
+<div class="md-code" data-lang="makefile" data-sourcepos="131:1-134:3"><pre><code><span class="hl-function">build</span><span class="hl-operator">:</span> <span class="hl-string">main.c</span>
+	<span class="hl-keyword">$(</span><span class="hl-variable">CC</span><span class="hl-keyword">)</span> <span class="hl-function">-o</span> <span class="hl-keyword">$@ $&lt;</span>
+</code></pre></div>
+<div class="md-code" data-lang="php" data-sourcepos="136:1-138:3"><pre><code>&lt;?php <span class="hl-function">echo</span> <span class="hl-string">"Hello $name"</span>, <span class="hl-function">strtoupper</span>(<span class="hl-string">'x'</span>); ?&gt;
+</code></pre></div>
+<div class="md-code" data-lang="ruby" data-sourcepos="140:1-144:3"><pre><code><span class="hl-keyword">class</span> <span class="hl-type">Duck</span> &lt; <span class="hl-type">Bird</span>
+  <span class="hl-keyword">def</span> <span class="hl-function">quack</span>(<span class="hl-variable">n</span>) <span class="hl-operator">=</span> <span class="hl-function">puts</span> <span class="hl-string">"</span>#{@name} #{n}<span class="hl-string">"</span> <span class="hl-comment"># loud</span>
+<span class="hl-keyword">end</span>
+</code></pre></div>
+<div class="md-code" data-lang="powershell" data-sourcepos="146:1-148:3"><pre><code><span class="hl-function">Get-ChildItem</span> <span class="hl-operator">-</span>Path <span class="hl-constant">$HOME</span> <span class="hl-operator">|</span> <span class="hl-function">Where-Object</span> { $_.Length <span class="hl-operator">-gt</span> <span class="hl-number">1</span><span class="hl-keyword">kb</span> }
+</code></pre></div>

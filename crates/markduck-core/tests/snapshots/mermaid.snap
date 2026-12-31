@@ -1,0 +1,33 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Diagrams")
+remote images: 1
+math: false, mermaid: true
+notices: []
+  Diagrams #md-diagrams
+
+<h1 id="md-diagrams" data-sourcepos="1:1-1:10">Diagrams</h1>
+<div class="md-mermaid" data-sourcepos="3:1-10:3"><pre><code>graph TD
+    A[Christmas] --&gt;|Get money| B(Go shopping)
+    B --&gt; C{Let me think}
+    C --&gt;|One| D[Laptop]
+    C --&gt;|Two| E[Phone]
+    style A fill:#ffe08a,stroke:#333
+</code></pre></div>
+<div class="md-mermaid" data-sourcepos="12:1-19:3"><pre><code>sequenceDiagram
+    participant Duck
+    participant Pond
+    Duck-&gt;&gt;Pond: Splash
+    Note over Duck,Pond: a &lt;br/&gt; b
+    Pond--&gt;&gt;Duck: Ripples
+</code></pre></div>
+<p data-sourcepos="21:1-21:55">This one has a remote address and waits for permission:</p>
+<div class="md-mermaid md-mermaid-blocked" data-sourcepos="23:1-27:3"><pre><code>graph LR
+    A --&gt; B
+    click A "https://example.com/" _blank
+</code></pre></div>
+<p data-sourcepos="29:1-29:30">This one is broken on purpose:</p>
+<div class="md-mermaid" data-sourcepos="31:1-34:3"><pre><code>graph TD
+    A[Unclosed --&gt; B
+</code></pre></div>

@@ -1,0 +1,157 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Pond")
+remote images: 4
+math: false, mermaid: false
+notices: []
+  Pond #md-pond
+        A tiny message queue that floats on top of SQLite. #md-a-tiny-message-queue-that-floats-on-top-of-sqlite
+    Key Features #md-key-features
+    Getting Started #md-getting-started
+    Configuration #md-configuration
+    Roadmap #md-roadmap
+    Documentation #md-documentation
+    License #md-license
+
+<h1 align="center" id="md-pond" data-sourcepos="1:1-6:5">
+  <a href="https://example.com/pond"><img src="mdimg://localhost/1/images%2Flogo.png" alt="Pond" width="200"></a>
+  <br>
+  Pond
+  <br>
+</h1>
+<h4 align="center" id="md-a-tiny-message-queue-that-floats-on-top-of-sqlite" data-sourcepos="8:1-8:123">A tiny message queue that floats on top of <a href="https://sqlite.org">SQLite</a>.</h4>
+<p align="center" data-sourcepos="10:1-14:4">
+  <a href="https://example.com/ci"><span class="md-remote-image" data-src="https://img.shields.io/badge/build-passing-green.svg">Build status</span></a>
+  <a href="https://example.com/crate"><span class="md-remote-image" data-src="https://img.shields.io/badge/version-2.1.0-blue.svg">Version</span></a>
+  <a href="#license"><span class="md-remote-image" data-src="https://img.shields.io/badge/license-MIT-lightgrey.svg">License: MIT</span></a>
+</p>
+<p align="center" data-sourcepos="16:1-21:4">
+  <a href="#key-features">Key features</a> •
+  <a href="#getting-started">Getting started</a> •
+  <a href="#configuration">Configuration</a> •
+  <a href="#license">License</a>
+</p>
+<picture>
+  
+  
+  <span class="md-remote-image" data-src="https://example.com/demo-light.png">A terminal showing two ducks exchanging messages</span>
+</picture>
+<h2 id="md-key-features" data-sourcepos="29:1-29:15">Key Features</h2>
+<ul data-sourcepos="31:1-35:43">
+<li data-sourcepos="31:1-31:70"><strong>One file.</strong> Your queue is a SQLite database; back it up with <code>cp</code>.</li>
+<li data-sourcepos="32:1-32:53"><strong>At-least-once delivery</strong> with visibility timeouts</li>
+<li data-sourcepos="33:1-34:24">Works on Linux, macOS and Windows
+<ul data-sourcepos="34:3-34:24">
+<li data-sourcepos="34:3-34:24">ARM too 🍓</li>
+</ul>
+</li>
+<li data-sourcepos="35:1-35:43">No daemon, no configuration, no surprises</li>
+</ul>
+<div class="md-alert md-alert-note" data-sourcepos="37:1-38:67">
+<p class="md-alert-title">Note</p>
+<p data-sourcepos="38:3-38:67">Pond is for one machine. For more than one, use something larger.</p>
+</div>
+<h2 id="md-getting-started" data-sourcepos="40:1-40:18">Getting Started</h2>
+<p data-sourcepos="42:1-42:73">You need <a href="https://rustup.rs">Rust</a> 1.85 or later. From your command line:</p>
+<div class="md-code" data-lang="bash" data-sourcepos="44:1-51:3"><pre><code><span class="hl-comment"># Install the command line tool</span>
+<span class="hl-function">$</span> cargo install pond-cli
+
+<span class="hl-comment"># Put something in, and take it out again</span>
+<span class="hl-function">$</span> echo <span class="hl-string">"quack"</span> <span class="hl-operator">|</span> <span class="hl-function">pond</span> push greetings
+<span class="hl-function">$</span> pond pop greetings
+</code></pre></div>
+<p data-sourcepos="53:1-53:16">Or as a library:</p>
+<div class="md-code" data-lang="rust" data-sourcepos="55:1-68:3"><pre><code><span class="hl-keyword">use</span> pond::{Pond, Message};
+
+<span class="hl-keyword">fn</span> <span class="hl-function">main</span>() -&gt; pond::<span class="hl-type">Result</span>&lt;()&gt; {
+    <span class="hl-keyword">let</span> pond <span class="hl-operator">=</span> Pond::open(<span class="hl-string">"ducks.db"</span>)<span class="hl-operator">?</span>;
+    pond.<span class="hl-function">push</span>(<span class="hl-string">"greetings"</span>, Message::new(<span class="hl-string">"quack"</span>))<span class="hl-operator">?</span>;
+
+    <span class="hl-keyword">while let</span> <span class="hl-type">Some</span>(message) <span class="hl-operator">=</span> pond.<span class="hl-function">pop</span>(<span class="hl-string">"greetings"</span>)<span class="hl-operator">?</span> {
+        <span class="hl-function">println!</span>(<span class="hl-string">"</span><span class="hl-constant">{}</span><span class="hl-string">"</span>, message.<span class="hl-function">body</span>()); <span class="hl-comment">// prints "quack"</span>
+        message.<span class="hl-function">done</span>()<span class="hl-operator">?</span>;
+    }
+    <span class="hl-type">Ok</span>(())
+}
+</code></pre></div>
+<h2 id="md-configuration" data-sourcepos="70:1-70:16">Configuration</h2>
+<div class="md-table">
+<table data-sourcepos="72:1-76:122">
+<thead>
+<tr data-sourcepos="72:1-72:32">
+<th>Variable</th>
+<th align="center">Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="74:1-74:54">
+<td><code>POND_PATH</code></td>
+<td align="center"><code>pond.db</code></td>
+<td>Where the database lives</td>
+</tr>
+<tr data-sourcepos="75:1-75:119">
+<td><code>POND_TIMEOUT</code></td>
+<td align="center"><code>30s</code></td>
+<td>How long a message stays hidden after <code>pop</code>, for instance <code>500ms</code>, <code>30s</code> or <code>5m</code><sup class="md-footnote-ref"><a href="#fn:1" id="md-fnref:1:1">1</a></sup></td>
+</tr>
+<tr data-sourcepos="76:1-76:122">
+<td><code>POND_JOURNAL</code></td>
+<td align="center"><code>wal</code></td>
+<td>Passed to SQLite, see <a href="https://sqlite.org/pragma.html#pragma_journal_mode">its documentation</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details data-sourcepos="80:1-82:4">
+<summary><b>All commands</b></summary>
+<br>
+<div class="md-table">
+<table data-sourcepos="84:1-88:50">
+<thead>
+<tr data-sourcepos="84:1-84:13">
+<th>Command</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="86:1-86:58">
+<td><code>push &lt;queue&gt;</code></td>
+<td>Reads one message from standard input</td>
+</tr>
+<tr data-sourcepos="87:1-87:45">
+<td><code>pop &lt;queue&gt;</code></td>
+<td>Prints the oldest message</td>
+</tr>
+<tr data-sourcepos="88:1-88:50">
+<td><code>peek &lt;queue&gt;</code></td>
+<td>The same, but leaves it there</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<h2 id="md-roadmap" data-sourcepos="92:1-92:10">Roadmap</h2>
+<ul data-sourcepos="94:1-96:26">
+<li class="md-task" data-sourcepos="94:1-94:24"><input type="checkbox" checked="" disabled=""> Dead letter queues</li>
+<li class="md-task" data-sourcepos="95:1-95:43"><input type="checkbox" checked="" disabled=""> <del>Python 2 bindings</del> Python bindings</li>
+<li class="md-task" data-sourcepos="96:1-96:26"><input type="checkbox" disabled=""> A dashboard, see #42</li>
+</ul>
+<h2 id="md-documentation" data-sourcepos="98:1-98:16">Documentation</h2>
+<ul data-sourcepos="100:1-102:38">
+<li data-sourcepos="100:1-100:76"><a href="docs/design.md">Design notes</a> and the <a href="docs/format.md#pages">file format</a></li>
+<li data-sourcepos="101:1-101:27"><a href="CHANGELOG.md">Changelog</a></li>
+<li data-sourcepos="102:1-102:38">Questions: <a href="mailto:pond@example.com">mailto:pond@example.com</a></li>
+</ul>
+<h2 id="md-license" data-sourcepos="104:1-104:10">License</h2>
+<p data-sourcepos="106:1-106:39"><a href="LICENSE">MIT</a> © 2026 The Pond Authors</p>
+<hr data-sourcepos="108:1-108:3">
+<p data-sourcepos="110:1-110:61"><sub>Made with 🦆 and <kbd>Ctrl</kbd>+<kbd>C</kbd>.</sub></p>
+<section class="md-footnotes">
+<ol>
+<li id="md-fn:1" data-sourcepos="78:1-78:83">
+<p data-sourcepos="78:13-78:83">Longer than your slowest worker needs, or messages are delivered twice. <a class="md-footnote-back" href="#fnref:1:1" aria-label="Back to reference 1">↩︎</a> </p>
+</li>
+</ol>
+</section>

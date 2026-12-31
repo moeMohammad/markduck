@@ -1,0 +1,15 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("After the frontmatter")
+remote images: 0
+math: false, mermaid: false
+notices: []
+  After the frontmatter #md-after-the-frontmatter
+
+<details class="md-frontmatter" data-sourcepos="1:1-7:3"><summary>Frontmatter</summary><pre><code>title = "TOML frontmatter"
+date = 2026-12-31
+
+[extra]
+tags = ["a", "b"]</code></pre></details>
+<h1 id="md-after-the-frontmatter" data-sourcepos="9:1-9:23">After the frontmatter</h1>

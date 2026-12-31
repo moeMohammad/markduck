@@ -11,8 +11,8 @@
 //! | `hl-function` | functions, methods, macros, shell commands |
 //! | `hl-type` | types, classes, modules |
 //! | `hl-variable` | parameters, options, shell and template variables |
-//! | `hl-attribute` | attributes, decorators, CSS properties |
-//! | `hl-tag` | HTML and XML tags, CSS selectors, YAML, TOML and JSON keys |
+//! | `hl-attribute` | attributes, decorators, CSS properties, classes and ids |
+//! | `hl-tag` | HTML and XML tags, keys in YAML, TOML and JSON |
 //! | `hl-heading` | headings in markup, sections in configuration files |
 //! | `hl-inserted` | added lines in a diff |
 //! | `hl-deleted` | removed lines in a diff |
@@ -72,6 +72,7 @@ const RULES: &[(&str, Option<&str>)] = &[
     ("keyword.operator", Some("hl-operator")),
     ("keyword.other.unit", Some("hl-number")),
     ("keyword", Some("hl-keyword")),
+    ("storage.type.string", Some("hl-string")),
     ("storage", Some("hl-keyword")),
     ("variable.language", Some("hl-keyword")),
     ("variable.function", Some("hl-function")),
@@ -84,6 +85,7 @@ const RULES: &[(&str, Option<&str>)] = &[
     ("entity.name.constant", Some("hl-constant")),
     ("entity.name.tag", Some("hl-tag")),
     ("entity.name.section", Some("hl-heading")),
+    ("entity.name.table", Some("hl-heading")),
     ("entity.name.label", Some("hl-constant")),
     ("entity.name", Some("hl-type")),
     ("entity.other.inherited-class", Some("hl-type")),
@@ -277,7 +279,11 @@ impl ClassStack {
             BasicScopeStackOp::Push(scope) => {
                 let inherited = effective.last().copied().flatten();
                 let own = known.entry(scope).or_insert_with(|| class_of(scope));
-                effective.push(own.unwrap_or(inherited));
+                effective.push(match (inherited, *own) {
+                    // JSON keys are strings, but being keys says more.
+                    (Some("hl-tag"), Some(Some("hl-string"))) | (_, None) => inherited,
+                    (_, Some(class)) => class,
+                });
             }
             BasicScopeStackOp::Pop => {
                 effective.pop();

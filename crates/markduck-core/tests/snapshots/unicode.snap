@@ -1,0 +1,55 @@
+---
+source: crates/markduck-core/tests/snapshots.rs
+---
+title: Some("Übergrößen & naïve cafés")
+remote images: 0
+math: false, mermaid: false
+notices: []
+  Übergrößen & naïve cafés #md-übergrößen--naïve-cafés
+    日本語の見出し #md-日本語の見出し
+    مرحبا بالعالم #md-مرحبا-بالعالم
+    שלום עולם #md-שלום-עולם
+    Привет, мир! #md-привет-мир
+    Emoji 👩‍👩‍👧‍👦 🏳️‍🌈 ❤️ #md-emoji--️-️
+
+<h1 id="md-übergrößen--naïve-cafés" data-sourcepos="1:1-1:31">Übergrößen &amp; naïve cafés</h1>
+<h2 id="md-日本語の見出し" data-sourcepos="3:1-3:24">日本語の見出し</h2>
+<p data-sourcepos="5:1-5:131">これは日本語の段落です。<strong>強調</strong>と<code>コード</code>を含みます。<a href="#日本語の見出し">リンク</a>もあります。</p>
+<h2 id="md-مرحبا-بالعالم" data-sourcepos="7:1-7:28">مرحبا بالعالم</h2>
+<p data-sourcepos="9:1-9:186">هذه فقرة باللغة العربية تحتوي على <strong>نص عريض</strong> و <code>code</code> ورابط إلى <a href="#%D7%A9%D7%9C%D7%95%D7%9D-%D7%A2%D7%95%D7%9C%D7%9D">القسم التالي</a>.</p>
+<ol data-sourcepos="11:1-12:15">
+<li data-sourcepos="11:1-11:13">أولاً</li>
+<li data-sourcepos="12:1-12:15">ثانيًا</li>
+</ol>
+<h2 id="md-שלום-עולם" data-sourcepos="14:1-14:20">שלום עולם</h2>
+<p dir="rtl" data-sourcepos="16:1-16:63">פסקה בעברית עם English באמצע.</p>
+<h2 id="md-привет-мир" data-sourcepos="18:1-18:24">Привет, мир!</h2>
+<div class="md-table">
+<table data-sourcepos="20:1-24:34">
+<thead>
+<tr data-sourcepos="20:1-20:37">
+<th>Язык</th>
+<th>Приветствие</th>
+</tr>
+</thead>
+<tbody>
+<tr data-sourcepos="22:1-22:33">
+<td>Русский</td>
+<td>Привет</td>
+</tr>
+<tr data-sourcepos="23:1-23:31">
+<td>한국어</td>
+<td>안녕하세요</td>
+</tr>
+<tr data-sourcepos="24:1-24:34">
+<td>ไทย</td>
+<td>สวัสดี</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="md-emoji--️-️" data-sourcepos="26:1-26:56">Emoji 👩‍👩‍👧‍👦 🏳️‍🌈 ❤️</h2>
+<p data-sourcepos="28:1-28:72">Combined: é (e + U+0301) and é. Zero width: a​b. Non-breaking space.</p>
+<div class="md-code" data-lang="python" data-sourcepos="30:1-33:3"><pre><code><span class="hl-keyword">def</span> <span class="hl-function">größe</span>(<span class="hl-variable">ß</span>: <span class="hl-type">str</span> <span class="hl-operator">=</span> <span class="hl-string">"Straße"</span>) -&gt; <span class="hl-type">int</span>:  <span class="hl-comment"># 長さ</span>
+    <span class="hl-keyword">return</span> <span class="hl-function">len</span>(ß)
+</code></pre></div>
