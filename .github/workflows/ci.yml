@@ -88,7 +88,16 @@ jobs:
         run: npx playwright install chromium webkit
       # System libraries are not in the cache.
       - run: npx playwright install-deps chromium webkit
+      # Some of the tests feed the browsers what the real core makes of the
+      # hostile documents.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build -p markduck-core --example render --locked
       - run: npm run test:ui
+        env:
+          MARKDUCK_RENDER: target/debug/examples/render
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
