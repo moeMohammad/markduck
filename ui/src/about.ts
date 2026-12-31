@@ -20,7 +20,7 @@ export function showAbout(): void {
       h("h2", { id: "about-name" }, "MarkDuck"),
       h("p", {}, `Version ${state.version}`),
       h("p", {}, "A quick, quiet Markdown reader."),
-      h("p", {}, "Free software under the MIT licence."),
+      h("p", {}, "Free software under the MIT license."),
       h("p", {}, link),
       close,
     ),
