@@ -39,8 +39,6 @@ The app was developed on Fedora 45 with KDE, Wayland and an NVIDIA card. On macO
 
 ## Project
 
-- [ ] Turn on private vulnerability reporting in the settings of the GitHub repository. [SECURITY.md](SECURITY.md) relies on it
-- [ ] Run `node packaging/notices.mjs --check` in CI, so that the license notices cannot get out of date
 - [ ] Drive the page on macOS and Windows in tests, not only start the app
 - [ ] Move the Linux build off Ubuntu 22.04, whose standard support ends in April 2027. This raises the needed glibc; see [versioning.md](docs/versioning.md#web-engines)
 - [ ] Release a new AppImage when WebKitGTK gets security fixes, as it carries its own copy. There is no reminder for this yet
@@ -59,7 +57,7 @@ macOS and Windows warn before the first start, because the packages have no paid
 Things that work as built, but could be better.
 
 - The interface is in English only.
-- When the system cannot watch a folder, live reload stops, and only standard error says so. The window should.
+- On Windows, a page that dies is not loaded again by itself; WebView2 shows its own error page.
 - The print dialog's preview and result depend on the web engine. Page breaks are requests that it may ignore.
 - An AppImage whose path contains a line break cannot be added to the file manager.
 - In Windows 11 the right-click entry is under **Show more options**. The upper level needs a signed, packaged app.

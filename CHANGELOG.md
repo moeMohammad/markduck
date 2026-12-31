@@ -25,7 +25,7 @@ The first version. MarkDuck opens Markdown files quickly and shows them in a qui
 ### Good to know
 
 - The macOS and Windows downloads are not signed, so the system warns before the first start. The [README](https://github.com/moeMohammad/markduck#install) shows how to continue.
-- MarkDuck was developed and used on Fedora. On macOS and Windows, automatic tests install and start it, but no one has used it there by hand yet. Please [report](https://github.com/moeMohammad/markduck/issues) what does not work.
+- MarkDuck was developed and tested on Fedora. On macOS and Windows, automatic tests install and start it, but no one has used it there by hand yet. Please [report](https://github.com/moeMohammad/markduck/issues) what does not work.
 - MarkDuck does not update itself. New versions appear on the releases page.
 
 [Unreleased]: https://github.com/moeMohammad/markduck/commits/main

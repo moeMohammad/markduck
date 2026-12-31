@@ -14,11 +14,11 @@ MarkDuck makes no network requests of its own, not even to look for updates. The
 |---|---|
 | Run script: `<script>`, event handlers, `javascript:` links, SVG, Mermaid or KaTeX options | Removed by the sanitizer; the content security policy would stop what remains |
 | Report that the document was opened, by a remote picture, style, font or diagram | No remote address reaches the page before **Load images** |
-| Get the Windows login by naming a network path (`\\server\share`, `file://server/…`) | Such paths are never touched, not even to see whether they exist |
+| Get the Windows login by naming a network path (`\\server\share`, `file://server/…`), or through a symbolic link that leads to one | Such paths are never touched, not even to see whether they exist |
 | Imitate the app, for example with a fake dialog | No styles, no classes except MarkDuck's own, no landmarks such as `<nav>` |
 | Launch a program through a link | A local file that is not Markdown is shown in the file manager and never started |
 | Hide where a link goes | The real destination is shown, with look-alike letters written out |
-| Freeze the app | Limits on size, nesting, time, diagrams and formulas, listed in [product.md](product.md#limits) |
+| Freeze the app | Limits on size, nesting, time, diagrams and formulas, listed in [product.md](product.md#limits). If the page dies all the same, it is loaded again without that document |
 
 Someone who can already change files or run programs as the user is outside this model. So is a hole in the web engine itself, although the layers below leave a document little to attack it with.
 
@@ -42,7 +42,8 @@ Someone who can already change files or run programs as the user is outside this
 
 - The page may call MarkDuck's own commands and listen to its events, nothing else (`capabilities/default.json`). It has no access to files, the shell or the network.
 - Commands that take a path accept only paths that Rust has handed out before.
-- Local images go through one handler (`images.rs`). It serves regular files that begin like a known picture format, with `nosniff`, and SVG with a policy that forbids everything. Network and device paths are refused. A document that is itself on a network share may show pictures from that same share.
+- Local images go through one handler (`images.rs`). It serves regular files that begin like a known picture format, with `nosniff`, and SVG with a policy that forbids everything. Network and device paths are refused, and so are symbolic links that lead to another machine or into an automatic mount (`/net`, `/afs`), because pictures load without a click. A document that is itself on a network share may show pictures from that same share.
+- Web and mail addresses are parsed and written anew before the browser or mail program gets them, so that they mean what was shown. Of the fields of a `mailto:` link only recipients, subject and text are kept.
 - The window cannot navigate away from the app's page or open another window (`window.rs`).
 - The web engine runs in a private session, so it keeps no cookies or history.
 

@@ -29,7 +29,7 @@ This is usually the graphics driver and WebKitGTK. Try the variables in [web-eng
 ## A file does not reload
 
 - **On a network drive** the system may not report changes. Press `Ctrl+R`.
-- **On Linux**, there is a limit on watched folders, which editors and sync programs share. If it is reached, MarkDuck says so when started in a terminal. To raise it:
+- **On Linux**, there is a limit on watched folders, which editors and sync programs share. If it is reached, a notice above the document says that changes will not appear by themselves. To raise it:
 
   ```sh
   echo fs.inotify.max_user_watches=524288 | sudo tee /etc/sysctl.d/90-inotify.conf

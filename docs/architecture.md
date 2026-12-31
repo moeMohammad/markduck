@@ -112,11 +112,15 @@ If the page has not called `painted` after one second, the window is shown anywa
 
 ## Live reload
 
-`watcher.rs` watches folders and not files, because many editors save by putting a new file in the place of the old one. It follows symbolic links and also watches where they lead. It waits until events have settled for 100 ms, at most 500 ms, and gives a file that vanished 500 ms to come back.
+`watcher.rs` watches folders and not files, because many editors save by putting a new file in the place of the old one. It follows symbolic links and also watches where they lead. It waits until events have settled for 100 ms, at most 500 ms, and gives a file that vanished or was emptied 500 ms to come back.
 
 `documents.rs` reads the file and stops if the content is the same. Otherwise it renders, raises the revision and sends `document_updated`. The page compares the new HTML with the HTML it got before, not with the live page, which by now also holds copy buttons, formulas and drawings. Only blocks that differ are touched.
 
-If a folder cannot be watched, for example because the inotify limit is reached, a line goes to standard error and `Ctrl+R` still works.
+If a folder cannot be watched, for example because the inotify limit is reached, a notice above the document says so and `Ctrl+R` still works.
+
+## When the page dies
+
+A document can need more memory than the web process gets. The web engine then ends that process and would leave a dead picture. `window::revive` replaces the document that was showing with a problem and loads the page again, which asks `ready` for all tabs once more. Retry on the problem screen tries the document again. WebKitGTK and WKWebView report this; on Windows, WebView2 shows its own error page.
 
 ## State
 
