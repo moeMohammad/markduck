@@ -83,6 +83,7 @@ function openMenu(): void {
   build();
   menu.hidden = false;
   menuButton.setAttribute("aria-expanded", "true");
+  menuButton.title = ""; // The tooltip would lie on top of the menu.
   update();
   items()[0]?.focus();
 }
@@ -92,6 +93,7 @@ export function closeMenu(): void {
   const inside = menu.contains(document.activeElement);
   menu.hidden = true;
   menuButton.setAttribute("aria-expanded", "false");
+  menuButton.title = "Menu";
   // Back to the text, so keys scroll again. Focus on ⋯ would also keep it from fading.
   if (inside) reader.focus({ preventScroll: true });
   update();

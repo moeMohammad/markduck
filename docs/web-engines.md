@@ -37,6 +37,10 @@ The minimum versions follow from what the code uses. **Nobody has tested them.**
 | A middle click starts automatic scrolling | Prevent it on links and tabs | `links.ts`, `tabs.ts` |
 | Some systems draw `↩` or the marker of `<summary>` as a colourful emoji | Ask for the text form, and draw the marker with CSS | `html.rs`, `prose.css` |
 | The address of the page and of local images differs on Windows | `http://tauri.localhost` and `http://mdimg.localhost` there; `tauri://` and `mdimg://` elsewhere | `window.rs`, `images.rs` |
+| Shift+Tab arrives as an unidentified key on X11 | Look at `code` as well | `keys.ts` |
+| A hidden window starts tiny and then grows, which moves the scroll position | Do not take that for the reader scrolling | `scroll.ts` |
+| Dashed borders are slow to draw in WebKitGTK, about 70 ms in one README | Placeholders have a solid hairline | `prose.css` |
+| WebKitGTK misplaces the bullets of lists that mix writing directions | Set the direction on the list, not on each item | `direction.ts` |
 | Engines resolve `../` in addresses before we see them | Encode the slashes | `images.rs` |
 | Engines flatten elements nested deeper than about 512 | Stop at 100 ourselves | `html.rs` |
 | The page cannot always write to the clipboard | Copy in Rust: GTK on Linux, `arboard` elsewhere | `ipc.rs` |

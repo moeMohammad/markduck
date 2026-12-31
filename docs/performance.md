@@ -13,6 +13,17 @@
 | CPU while idle | practically none | about 0.1 % in a container without a GPU |
 | Memory | no target | about 300 MB with the web engine's processes, in the same container |
 
+`shown` marks the window appearing; on a computer without a GPU the first text can follow a little later. Measured from the pixels, in a container with software rendering:
+
+| Document | Start to visible text |
+|---|---|
+| A few lines | 276 ms |
+| README of Rust | 318 ms |
+| README of React | 338 ms |
+| `fs.md` of Node.js, 327 KB | 475 ms |
+
+To get there, the first frame leaves out blocks far below the window, and background tabs are built when they are first shown.
+
 Times are from one machine: Fedora 45 on Wayland, before version 1.0.0. **There are no measurements from real macOS or Windows computers.** The release workflow prints times from GitHub's runners, which say little about real ones.
 
 The release workflow enforces the sizes. Nothing enforces the times, so measure when you change something that could cost some.

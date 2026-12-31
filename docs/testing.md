@@ -112,7 +112,7 @@ What has been checked, and how:
 
 | System | Automatic | By hand |
 |---|---|---|
-| Fedora 45, KDE, Wayland, NVIDIA | All layers, package tests in a container | Used daily during development |
+| Fedora 45, KDE, Wayland, NVIDIA | All layers, package tests in a container | Started on the real desktop; the list below is not finished |
 | openSUSE Tumbleweed | `.rpm` | no |
 | Debian stable, Ubuntu 22.04, 24.04, 26.04 | `.deb`; Ubuntu also runs CI | no |
 | Arch | AppImage | no |
