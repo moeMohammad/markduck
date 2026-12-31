@@ -133,6 +133,29 @@
   overflow-wrap: anywhere;
 }
 
+/* `anywhere` lets a column get narrower than its words, and `apiKey` becomes `apiK` and `ey`. */
+.doc :is(th, td) code {
+  overflow-wrap: break-word;
+}
+
+/* tables.ts marks cells with a word so long that it would push the other columns together. */
+.doc .is-long,
+.doc .is-long code {
+  overflow-wrap: anywhere;
+}
+
+.doc .is-long {
+  min-width: 14em;
+}
+
+/* Code reads from left to right in any text, and does not decide which way the text around it runs. */
+.doc :not(pre) > :is(code, kbd, samp),
+.md-math,
+.doc pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 .doc kbd {
   padding: 0.12em 0.42em;
   border: 1px solid var(--border);
@@ -177,21 +200,34 @@
   margin: 0.3em 0 0.6em 1.4em;
 }
 
-.md-remote-image {
+/* Of one size wherever it stands: a row of badges in a heading must not fill the window. */
+:is(.md-remote-image, .md-missing-image) {
+  --small: calc(14px * var(--text-size));
   display: inline-block;
   max-width: 100%;
   padding: 0.1em 0.6em;
   border: 1px dashed var(--line-strong);
   border-radius: 4px;
   color: var(--muted);
-  font-size: 0.86em;
+  font: 400 var(--small) / 1.5 var(--ui-font);
+  letter-spacing: normal;
+  vertical-align: middle;
 }
 
 .md-remote-image:empty::before {
   content: "Image";
 }
 
-/* ---- Lists */
+/* ---- Lists. direction.ts sets `dir` in documents with right-to-left text. */
+
+/* An item in the other direction still belongs next to its bullet. */
+.doc :is(ul, ol)[dir="rtl"] {
+  text-align: right;
+}
+
+.doc :is(ul, ol)[dir="ltr"] {
+  text-align: left;
+}
 
 .doc :is(ul, ol) {
   padding-inline-start: 1.55em;
@@ -215,6 +251,7 @@
 }
 
 .doc li.md-task {
+  position: relative;
   list-style: none;
 }
 
@@ -223,10 +260,17 @@
   -webkit-appearance: none;
   width: 1em;
   height: 1em;
-  margin: 0 0.55em 0 -1.55em;
+  margin: 0;
   border: 1.5px solid var(--line-strong);
   border-radius: 0.22em;
   vertical-align: -0.12em;
+}
+
+/* Out of the text, whose own direction would move it to the other side. */
+.doc li.md-task input[type="checkbox"] {
+  position: absolute;
+  inset-inline-start: -1.55em;
+  margin: 0.325em 0 0;
 }
 
 .doc li input[type="checkbox"]:checked {
@@ -246,7 +290,8 @@
 }
 
 .doc dd {
-  margin: 0 0 0.8em 1.55em;
+  margin: 0 0 0.8em;
+  margin-inline-start: 1.55em;
 }
 
 /* ---- Quotes, alerts, rules */
@@ -271,6 +316,10 @@
 .doc .md-alert-title {
   margin-bottom: 0.25em;
   font-weight: 650;
+}
+
+.doc .md-alert[dir="rtl"] > .md-alert-title {
+  text-align: right;
 }
 
 .doc hr {
@@ -340,7 +389,8 @@
 }
 
 .doc :is(th, td) {
-  padding: 0.55em 1.5em 0.55em 0;
+  padding-block: 0.55em;
+  padding-inline: 0 1.5em;
   border-bottom: 1px solid var(--border);
   text-align: start;
   vertical-align: top;
@@ -352,6 +402,20 @@
 
 .doc th {
   border-bottom-color: var(--line-strong);
+}
+
+/* With unequal sides, WebKit puts text of the other direction in the wrong place. */
+.doc :where(.md-table[dir]) :is(th, td) {
+  padding-inline: 0.75em;
+}
+
+/* Numbers have no direction of their own and would stay on the left. */
+.doc :where(.md-table[dir="rtl"]) :is(th, td) {
+  text-align: right;
+}
+
+.doc [align="left"] {
+  text-align: left;
 }
 
 .doc [align="center"] {
@@ -387,10 +451,15 @@
   display: inline-block;
   width: 0.36em;
   height: 0.36em;
-  margin: 0 0.6em 0.13em 0.1em;
+  margin-block: 0 0.13em;
+  margin-inline: 0.1em 0.6em;
   border: solid var(--muted);
   border-width: 0 1.5px 1.5px 0;
   transform: rotate(-45deg);
+}
+
+.doc details[dir="rtl"] > summary::before {
+  transform: rotate(135deg);
 }
 
 .doc details[open] > summary::before {

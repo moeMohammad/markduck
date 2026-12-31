@@ -27,6 +27,7 @@ export function goToHeading(id: string): void {
   push(tab, tab.doc.path);
   if (!scrollToFragment(tab, id)) {
     tab.anchor = null;
+    tab.held = null;
     applyAnchor(null);
   }
   savePositionSoon(tab);
@@ -60,6 +61,7 @@ export async function step(delta: number): Promise<void> {
   tab.step = tab.steps.indexOf(target);
   if (tab !== state.active || !target.position) return;
   tab.anchor = anchorFor(tab, target.position);
+  tab.held = null;
   applyAnchor(tab.anchor);
   savePositionSoon(tab);
 }

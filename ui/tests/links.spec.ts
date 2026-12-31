@@ -42,7 +42,7 @@ test("a heading link scrolls and adds a back step", async ({ start }) => {
   await page.getByRole("link", { name: "Up" }).click();
   await expect.poll(() => topOf(page, "#md-section-3")).toBeCloseTo(28, 0);
   await page.keyboard.press("Alt+ArrowLeft");
-  expect(await scrollTop(page)).toBeCloseTo(before, -1);
+  await expect.poll(() => scrollTop(page)).toBeCloseTo(before, -1);
   await page.keyboard.press("Alt+ArrowRight");
   await expect.poll(() => topOf(page, "#md-section-3")).toBeCloseTo(28, 0);
 });
@@ -79,4 +79,25 @@ test("the destination shows on hover and on focus", async ({ start }) => {
   await expect(page.locator("#link-target")).toBeHidden();
   await page.getByRole("link", { name: "b", exact: true }).focus();
   await expect(page.locator("#link-target")).toHaveText("a%E2%80%AEdm.md");
+});
+
+test("the end of a long host stays visible", async ({ start }) => {
+  const host = `accounts.google.com.${"a".repeat(60)}.b.evil.test`;
+  const page = await start({ documents: [{ html: `<p><a href="https://${host}/login/${"x/".repeat(200)}">a</a> <a href="https://example.com/${"x/".repeat(200)}">b</a></p>` }] });
+  const visible = (selector: string) => page.locator(selector).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const frame = document.querySelector("#link-target")!.getBoundingClientRect();
+    return element.scrollWidth <= element.clientWidth && box.left >= frame.left && box.right <= frame.right;
+  });
+  for (const width of [360, 960]) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.getByRole("link", { name: "a" }).hover();
+    await expect(page.locator(".link-end")).toHaveText(/a\.b\.evil\.test$/);
+    expect(await visible(".link-end")).toBe(true);
+    await page.getByRole("link", { name: "b" }).hover();
+    await expect(page.locator(".link-end")).toHaveText("example.com");
+    // Nothing of a short host is cut.
+    expect(await visible(".link-start")).toBe(true);
+    expect(await visible(".link-end")).toBe(true);
+  }
 });

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, scrollTo, scrollTop, test, topOf, expectSamePlace } from "./app";
-import { change, emit } from "./backend";
+import { calls, change, emit } from "./backend";
 import { long, readme } from "./fixtures";
 
 /** Marks live elements, to see later whether they are still the same ones. */
@@ -158,4 +158,93 @@ test("the text stays put when the window or the text size changes", async ({ sta
   await expect.poll(async () => Math.abs(await inView())).toBeLessThan(150);
   await page.keyboard.press("Control+=");
   await expect.poll(async () => Math.abs(await inView())).toBeLessThan(150);
+});
+
+test("a file that is empty or cut off for a moment does not lose the place", async ({ start }) => {
+  const page = await start({ documents: [long(40)] });
+  await scrollTo(page, 3000);
+  const before = await topOf(page, "#md-section-13");
+  await change(page, 1, { html: "" });
+  await expect(page.locator(".doc > *")).toHaveCount(0);
+  await change(page, 1, { html: long(5).html });
+  await expect(page.locator("#md-section-5")).toBeAttached();
+  await page.waitForTimeout(200);
+  // The place Rust knows is still the one the reader chose.
+  const saved = (await calls(page, "save_position")).at(-1)!.args.position;
+  expect(saved.line).toBeGreaterThan(60);
+  await change(page, 1, { html: long(40, (n) => (n === 2 ? "New above." : "")).html });
+  await expect(page.locator("#md-section-13")).toBeAttached();
+  expectSamePlace(await topOf(page, "#md-section-13"), before);
+});
+
+test("scrolling in the short version gives the old place up", async ({ start }) => {
+  const page = await start({ documents: [long(40)] });
+  await scrollTo(page, 5000);
+  await change(page, 1, { html: long(12).html });
+  await expect(page.locator("#md-section-13")).toHaveCount(0);
+  await scrollTo(page, 700);
+  const before = await topOf(page, "#md-section-4");
+  await change(page, 1, { html: long(40).html });
+  await expect(page.locator("#md-section-13")).toBeAttached();
+  expectSamePlace(await topOf(page, "#md-section-4"), before);
+});
+
+test("the position reaches Rust while the reader is still scrolling", async ({ start }) => {
+  const page = await start({ documents: [long(40)] });
+  await page.waitForTimeout(150);
+  const count = async () => (await calls(page, "save_position")).length;
+  const before = await count();
+  await page.locator("#reader").evaluate(async (reader) => {
+    for (let i = 1; i <= 25; i++) {
+      reader.scrollTop = i * 100;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  });
+  const during = (await count()) - before;
+  expect(during).toBeGreaterThanOrEqual(3);
+  expect(during).toBeLessThanOrEqual(12);
+  await page.waitForTimeout(150);
+  const line = await page.evaluate(() => {
+    const top = document.querySelector("#reader")!.getBoundingClientRect().top;
+    const block = [...document.querySelectorAll(".doc > *")].find((element) => element.getBoundingClientRect().bottom > top)!;
+    return parseInt(block.getAttribute("data-sourcepos")!);
+  });
+  expect((await calls(page, "save_position")).at(-1)!.args.position.line).toBe(line);
+});
+
+test("notices come and go with an update, and leave the text and the image line alone", async ({ start }) => {
+  const page = await start({ documents: [{ ...long(40), remoteImages: 1 }] });
+  await scrollTo(page, 3000);
+  const before = await topOf(page, "#md-section-13");
+  await change(page, 1, { notices: ["Changes to this file do not show by themselves."] });
+  await expect(page.locator(".notice")).toHaveText(["Changes to this file do not show by themselves.", /1 remote image blocked/]);
+  expectSamePlace(await topOf(page, "#md-section-13"), before);
+  await expect(page.getByRole("status").filter({ hasText: "do not show by themselves" })).toBeAttached();
+  await change(page, 1, { notices: [] });
+  await expect(page.locator(".notice")).toHaveText([/1 remote image blocked/]);
+  expectSamePlace(await topOf(page, "#md-section-13"), before);
+});
+
+test("a missing picture shows its description, and the picture once it is there", async ({ start, page }) => {
+  let there = false;
+  const picture = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.route("**/pictures/**", (route) =>
+    route.fulfill(there ? { contentType: "image/png", body: picture } : { contentType: "text/plain", body: "no" }));
+  const html = (text: string) =>
+    `<p>${text} <img src="/pictures/logo.png" alt="Company logo" width="200" height="200"> <a href="x"><img src="/pictures/my%20chart.png?v=1" alt=""></a></p><p>After</p>`;
+  await start({ documents: [{ html: html("One") }] });
+  const boxes = page.locator(".md-missing-image");
+  await expect(boxes).toHaveText(["Company logo", "my chart.png"]);
+  await expect(page.locator(".doc img")).toHaveCount(0);
+  await boxes.last().evaluate((element) => ((element as any).marked = true));
+
+  await change(page, 1, { html: html("Two") });
+  await expect(page.locator(".doc p").first()).toContainText("Two Company logo my chart.png");
+  expect(await boxes.last().evaluate((element) => (element as any).marked)).toBe(true);
+
+  there = true;
+  await change(page, 1, { html: html("Two") });
+  await expect(page.locator(".doc img")).toHaveCount(2);
+  await expect(boxes).toHaveCount(0);
+  await expect.poll(() => page.locator(".doc img").first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
 });

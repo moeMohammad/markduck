@@ -2,7 +2,7 @@ import { h, icon, openAncestors, pause } from "./dom";
 import { BREAK, findAll, fold, lastAtMost } from "./search";
 import { captureAnchor, scrollTo } from "./scroll";
 import { controls, reader } from "./shell";
-import { state, subscribe } from "./state";
+import { state, subscribe, type Tab } from "./state";
 import { announce } from "./toast";
 
 interface Index {
@@ -34,8 +34,19 @@ let index: Index | null = null;
 let matches: number[] = [];
 let length = 0;
 let current = -1;
-/** The match the reader is at. A live range: it stays with its text when the document changes. */
-let place: Range | null = null;
+
+/**
+ * The match a tab is at. A node and an offset, not a range: ranges leave their text when the page
+ * of a tab is taken out of the window.
+ */
+interface Spot {
+  article: Element;
+  query: string;
+  current: number;
+  node: Text | null;
+  offset: number;
+}
+const spots = new WeakMap<Tab, Spot>();
 
 export const findOpen = () => !bar.hidden;
 
@@ -189,7 +200,7 @@ function report(speak: boolean): void {
 
 function reveal(): void {
   const range = rangeAt(matches[current] ?? -1);
-  place = range;
+  remember(range);
   if (!range) return;
   openAncestors(range.startContainer);
   // Sideways first: a long line in a code block.
@@ -203,16 +214,30 @@ function reveal(): void {
   const view = reader.getBoundingClientRect();
   if (rect.top < view.top + 70 || rect.bottom > view.bottom - 40) {
     scrollTo(reader.scrollTop + rect.top - view.top - view.height * 0.35);
-    if (state.active) state.active.anchor = captureAnchor(state.active);
+    if (state.active) {
+      state.active.anchor = captureAnchor(state.active);
+      state.active.held = null;
+    }
   }
+}
+
+function remember(range: Range | null): void {
+  const tab = state.active;
+  if (!tab?.article) return;
+  const node = range ? (range.startContainer as Text) : null;
+  spots.set(tab, { article: tab.article, query: input.value, current, node, offset: range?.startOffset ?? 0 });
+}
+
+/** The first match on screen or below. */
+function matchInView(): number {
+  const top = offsetAtTop();
+  return matches.length ? Math.max(matches.findIndex((at) => at >= top), 0) : -1;
 }
 
 /** A new query starts at the first match on screen, not at the top of the document. */
 function onInput(): void {
   search();
-  const top = offsetAtTop();
-  current = matches.length ? matches.findIndex((at) => at >= top) : -1;
-  if (matches.length && current < 0) current = 0;
+  current = matchInView();
   reveal();
   highlight();
   report(true);
@@ -252,7 +277,7 @@ export function closeFind(): void {
   reader.focus({ preventScroll: true });
 }
 
-/** The document changed under an open find bar: search again and stay at the same match. */
+/** The document changed under an open find bar, or another tab is showing: search again and stay at the tab's match. */
 async function refresh(): Promise<void> {
   index = null;
   if (!findOpen()) return;
@@ -261,11 +286,16 @@ async function refresh(): Promise<void> {
   if (!findOpen()) return;
   search();
   const fresh = index as Index | null;
-  const node = place && fresh ? fresh.nodes.indexOf(place.startContainer as Text) : -1;
-  // Text that was replaced takes its range away; the same count is then the best guess.
-  const wanted = node >= 0 ? lastAtMost(matches, fresh!.starts[node]! + place!.startOffset) : current;
-  current = matches.length ? Math.min(Math.max(wanted, 0), matches.length - 1) : -1;
-  place = rangeAt(matches[current] ?? -1);
+  const spot = spots.get(state.active);
+  if (!fresh || spot?.article !== fresh.article || spot.query !== input.value) {
+    current = matchInView();
+  } else {
+    const node = spot.node ? fresh.nodes.indexOf(spot.node) : -1;
+    // If the text itself was replaced, the same number is the best guess.
+    const wanted = node >= 0 ? lastAtMost(matches, fresh.starts[node]! + spot.offset) : spot.current;
+    current = matches.length ? Math.min(Math.max(wanted, 0), matches.length - 1) : -1;
+  }
+  remember(rangeAt(matches[current] ?? -1));
   highlight();
   report(false);
 }

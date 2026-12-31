@@ -43,6 +43,10 @@
     line-height: 1.5;
   }
 
+  :is(.md-remote-image, .md-missing-image) {
+    --small: 9pt;
+  }
+
   .doc summary::before {
     display: none;
   }
@@ -69,7 +73,12 @@
     max-width: 100%;
   }
 
-  .doc :is(th, td) {
+  /* print.ts measures which tables are too wide for the paper. */
+  .doc table[style*="--shrink"] {
+    font-size: calc(0.93em * var(--shrink));
+  }
+
+  .doc table.is-too-wide :is(th, td, code) {
     overflow-wrap: anywhere;
   }
 
@@ -82,7 +91,7 @@
     break-inside: avoid;
   }
 
-  .doc :is(pre, tr, img, .diagram, .diagram-print, .md-math-display, .md-alert, .md-remote-image) {
+  .doc :is(pre, tr, img, .diagram, .diagram-print, .md-math-display, .md-alert, .md-remote-image, .md-missing-image) {
     break-inside: avoid;
   }
 

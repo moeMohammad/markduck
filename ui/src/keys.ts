@@ -41,7 +41,8 @@ export function keyAction(event: KeyPress, platform: Platform, typing: boolean):
   const command = (command: MenuCommand): KeyAction => ({ kind: "command", command });
 
   if (key === "Escape") return { kind: "escape" };
-  if (key === "Tab" && event.ctrlKey && !event.altKey && !event.metaKey) {
+  // With Shift, WebKitGTK on X11 calls this key "Unidentified".
+  if ((key === "Tab" || code === "Tab") && event.ctrlKey && !event.altKey && !event.metaKey) {
     return command(event.shiftKey ? "previous_tab" : "next_tab");
   }
 

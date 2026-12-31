@@ -109,3 +109,21 @@ test("fits a narrow window", async ({ start }) => {
   await page.getByRole("button", { name: "Close find" }).click();
   await expect(control(page, "Menu")).toBeVisible();
 });
+
+test("each tab keeps its own match", async ({ start }) => {
+  const page = await start({ documents: [{ name: "a.md", ...long(20) }, { name: "b.md", html: "<p>section 1</p><p>section 1</p>" }] });
+  await page.keyboard.press("Control+f");
+  await page.keyboard.type("section 1");
+  for (let i = 0; i < 9; i++) await page.keyboard.press("Enter");
+  await expect(count(page)).toHaveText("10 of 44");
+  const top = await scrollTop(page);
+  await page.keyboard.press("Control+2");
+  await expect(count(page)).toHaveText("1 of 2");
+  await page.keyboard.press("n");
+  await expect(count(page)).toHaveText("2 of 2");
+  await page.keyboard.press("Control+1");
+  await expect(count(page)).toHaveText("10 of 44");
+  expect(await scrollTop(page)).toBe(top);
+  await page.keyboard.press("Control+2");
+  await expect(count(page)).toHaveText("2 of 2");
+});

@@ -1,0 +1,21 @@
+// What a formula may cost. KaTeX's own `maxExpand` counts macro calls but not the size of their
+// bodies, so two kilobytes of TeX could still unfold into millions of characters.
+
+const MAX_LENGTH = 20_000;
+const MAX_LENGTH_DEFINED = 500;
+const MAX_EXPAND = 1000;
+const MAX_EXPAND_DEFINED = 100;
+/** Roughly the most characters that a formula with its own macros can become. */
+const MAX_UNFOLDED = 20_000;
+
+const DEFINES = /\\(?:[gex]?def|let|futurelet|global|long|newcommand|renewcommand|providecommand)(?![a-zA-Z])/;
+
+export const definesMacros = (tex: string) => DEFINES.test(tex);
+
+/** KaTeX's `maxExpand`: how many macros it may replace, its own included. */
+export const expansions = (tex: string) =>
+  definesMacros(tex) ? Math.min(MAX_EXPAND_DEFINED, Math.floor(MAX_UNFOLDED / tex.length)) : MAX_EXPAND;
+
+/** Such a formula stays as its source. */
+export const isTooLong = (tex: string) =>
+  tex.length > MAX_LENGTH_DEFINED && (tex.length > MAX_LENGTH || definesMacros(tex));

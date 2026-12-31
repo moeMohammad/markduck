@@ -10,6 +10,16 @@ export interface Anchor {
   height: number;
 }
 
+/** A place that is not in the document at the moment, as when an editor has written only half the file. */
+export interface Held {
+  position: Position;
+  height: number;
+  tag: string;
+  text: string;
+  /** When to give up, in the time of `performance.now()`. */
+  until: number;
+}
+
 const POS = "data-sourcepos";
 /** Blocks that scroll or draw on their own; what is inside says nothing about reading progress. */
 const ATOMIC = ".md-code, .md-math, .md-mermaid, pre, svg, picture, p, h1, h2, h3, h4, h5, h6";
@@ -65,13 +75,19 @@ export function scrollTo(top: number): void {
 /** True while handling the scroll event caused by our own `scrollTo`. */
 export const isOwnScroll = () => Math.abs(reader.scrollTop - placed) < 1;
 
-export function applyAnchor(anchor: Anchor | null): void {
-  if (!anchor) return scrollTo(0);
+/** Returns whether the document is long enough to get there. */
+export function applyAnchor(anchor: Anchor | null): boolean {
+  if (!anchor) {
+    scrollTo(0);
+    return true;
+  }
   const box = anchor.element.getBoundingClientRect();
   // A paragraph that reflowed is taller or shorter: keep the same fraction of it above the edge.
   const offset =
     anchor.offset > 0 && anchor.height > 0 ? (anchor.offset * box.height) / anchor.height : anchor.offset;
-  scrollTo(reader.scrollTop + box.top - edge() + offset);
+  const top = Math.max(0, reader.scrollTop + box.top - edge() + offset);
+  scrollTo(top);
+  return Math.abs(reader.scrollTop - top) < 2;
 }
 
 /** The last block starting at or before a line. Footnotes sit at the end with early lines, so scan all. */
@@ -100,11 +116,48 @@ export function anchorFor(tab: Tab, position: Position): Anchor | null {
   return element && { element, offset: position.offset, height: 0 };
 }
 
+export const HOLD = 5000;
+const beginning = (element: Element) => (element.textContent ?? "").slice(0, 200);
+
+export function hold(anchor: Anchor): Held {
+  const { element, height } = anchor;
+  return {
+    position: positionOf(anchor), height, tag: element.localName, text: beginning(element),
+    until: performance.now() + HOLD,
+  };
+}
+
+/** Whether the document goes on to the line where the reader was. */
+export const reachesLine = (article: Element, line: number) =>
+  [...article.querySelectorAll(`[${POS}]`)].some((element) => startLine(element) >= line);
+
+/** The same text wherever it is now, otherwise the same line. `sure` if the reader's place is back. */
+export function findHeld(tab: Tab, held: Held): { anchor: Anchor | null; sure: boolean } {
+  const { line, offset } = held.position;
+  let best: Element | null = null;
+  let distance = Infinity;
+  let same = 0;
+  for (const element of tab.article!.querySelectorAll(`${CSS.escape(held.tag)}[${POS}]`)) {
+    if (beginning(element) !== held.text) continue;
+    same++;
+    const away = Math.abs(startLine(element) - line);
+    if (away >= distance) continue;
+    best = element;
+    distance = away;
+  }
+  return {
+    anchor: best ? { element: best, offset, height: held.height } : anchorFor(tab, held.position),
+    // Repeated text may be another copy of it, further up in a file that is not complete yet.
+    sure: same === 1 || reachesLine(tab.article!, line),
+  };
+}
+
 /** Scrolls to an element of the document and moves keyboard focus there. */
 export function scrollToElement(tab: Tab, element: HTMLElement): void {
   openAncestors(element);
   const box = element.getBoundingClientRect();
   tab.anchor = { element, offset: -HEADING_GAP, height: 0 };
+  tab.held = null;
   scrollTo(reader.scrollTop + box.top - edge() - HEADING_GAP);
   if (!element.matches("a[href], button, summary")) element.tabIndex = -1;
   element.focus({ preventScroll: true });
@@ -117,22 +170,29 @@ export function scrollToFragment(tab: Tab, id: string): boolean {
   return true;
 }
 
+const SAVE_EVERY = 100;
 let saveTimer = 0;
+let savedAt = 0;
 let unsaved: Tab | null = null;
 
+/** Closing the window gives the page no time to say goodbye, so Rust must be nearly up to date at all times. */
 export function savePositionSoon(tab: Tab): void {
   unsaved = tab;
-  clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(flushPosition, 400);
+  if (saveTimer) return;
+  const wait = savedAt + SAVE_EVERY - performance.now();
+  if (wait <= 0) void flushPosition();
+  else saveTimer = window.setTimeout(flushPosition, wait);
 }
 
 /** Must run before a tab shows another file: Rust files the position under the tab's current path. */
 export function flushPosition(): Promise<void> {
   clearTimeout(saveTimer);
+  saveTimer = 0;
+  savedAt = performance.now();
   const tab = unsaved;
   unsaved = null;
   if (!tab?.doc || tab.doc.problem) return Promise.resolve();
-  return api.savePosition(tab.id, positionOf(tab.anchor)).catch(console.error);
+  return api.savePosition(tab.id, tab.held?.position ?? positionOf(tab.anchor)).catch(console.error);
 }
 
 export function mountScroll(onScroll: (delta: number) => void): void {
@@ -148,6 +208,7 @@ export function mountScroll(onScroll: (delta: number) => void): void {
       const own = isOwnScroll();
       if (!own) {
         placed = -1;
+        tab.held = null;
         tab.anchor = captureAnchor(tab);
       }
       savePositionSoon(tab);

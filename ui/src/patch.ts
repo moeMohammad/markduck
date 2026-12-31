@@ -1,6 +1,8 @@
 import { Idiomorph } from "idiomorph";
 import { align, pair } from "./align";
+import { setDirections } from "./direction";
 import { resetSource, sourceOf } from "./sources";
+import { markLongWords } from "./tables";
 
 // Live reload. Rust sends the whole document again; this changes only the blocks that differ.
 //
@@ -14,9 +16,16 @@ const POSITIONS = /(<[a-zA-Z][^\s>]*(?:\s+[^\s=>]+(?:="[^"]*")?)*?) data-sourcep
 
 const CONTAINERS = new Set(["DIV", "DETAILS", "BLOCKQUOTE", "UL", "OL", "LI", "SECTION", "DL", "DD", "CENTER"]);
 
+/** What the page adds to the HTML before anything is compared, so that it is the same on both sides. */
+function prepare(root: ParentNode, html: string): void {
+  setDirections(root, html);
+  markLongWords(root);
+}
+
 function parse(html: string): DocumentFragment {
   const template = document.createElement("template");
   template.innerHTML = html;
+  prepare(template.content, html);
   return template.content;
 }
 
@@ -136,7 +145,8 @@ function patchChildren(parent: Element, previous: ParentNode, next: ParentNode):
 }
 
 export function fill(article: Element, html: string): void {
-  article.replaceChildren(document.importNode(parse(html), true));
+  article.innerHTML = html;
+  prepare(article, html);
 }
 
 export function patch(article: Element, previousHtml: string, nextHtml: string): void {

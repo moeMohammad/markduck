@@ -1,5 +1,7 @@
 import { api } from "./api";
 import { copyFrom } from "./copy";
+import { destination, splitDestination } from "./destination";
+import { h } from "./dom";
 import { goToDocument, goToHeading } from "./history";
 import { flushPosition } from "./scroll";
 import { linkTarget } from "./shell";
@@ -25,28 +27,18 @@ export async function followHref(href: string, newTab: boolean): Promise<void> {
   else if (result.kind === "fragment" && tab === state.active) goToHeading(result.id);
 }
 
-/**
- * The destination as it really is. Web addresses are normalized by the URL parser, which turns
- * look-alike letters into `xn--…`; anything else has invisible and direction-changing characters escaped.
- */
-export function destination(href: string): string {
-  if (/^(https?|mailto):/i.test(href.trim())) {
-    try {
-      return new URL(href).href;
-    } catch {
-      // Not a valid address; show it as written.
-    }
-  }
-  return href.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (char) => encodeURIComponent(char));
-}
-
 function onHover(event: Event): void {
   const target = event.type === "mouseout" || event.type === "focusout" ? (event as MouseEvent).relatedTarget : event.target;
   const link = linkAt(target);
-  const blocked = target instanceof Element ? target.closest<HTMLElement>(".md-remote-image")?.dataset.src : undefined;
+  const blocked = target instanceof Element ? target.closest<HTMLElement>(".md-remote-image, .md-missing-image")?.dataset.src : undefined;
   const text = link ? destination(link.href) : blocked ? destination(blocked) : "";
   linkTarget.hidden = !text;
-  if (text) linkTarget.textContent = text;
+  if (!text) return;
+  const { start, hostEnd, rest } = splitDestination(text);
+  linkTarget.replaceChildren(
+    h("span", { class: "link-host" }, h("span", { class: "link-start" }, start), h("span", { class: "link-end" }, hostEnd)),
+    h("span", { class: "link-rest" }, rest),
+  );
 }
 
 export function mountLinks(): void {

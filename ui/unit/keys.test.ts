@@ -36,6 +36,8 @@ test("tabs switch with Ctrl everywhere", () => {
     expect(act(press("Ctrl+Tab"), platform)).toBe("next_tab");
     expect(act(press("Ctrl+Shift+Tab"), platform)).toBe("previous_tab");
   }
+  // WebKitGTK on X11.
+  expect(act(press("Ctrl+Shift+Tab", { key: "Unidentified", code: "Tab" }))).toBe("previous_tab");
 });
 
 test("back and forward", () => {

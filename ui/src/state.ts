@@ -1,5 +1,5 @@
 import type { Document, Position, Settings, Startup, TabId } from "./api";
-import type { Anchor } from "./scroll";
+import type { Anchor, Held } from "./scroll";
 
 /** One step of a tab's back/forward history. */
 export interface Step {
@@ -12,10 +12,12 @@ export interface Tab {
   id: TabId;
   /** Null between `document_opened` and the arrival of the document. */
   doc: Document | null;
-  /** Everything that scrolls. Detached while another tab is showing, so switching is instant. */
+  /** Everything that scrolls. Made when the tab is first shown. Detached while another tab is showing, so switching is instant. */
   page: HTMLElement | null;
   article: HTMLElement | null;
   anchor: Anchor | null;
+  /** Where the reader was before an update cut the document short. */
+  held: Held | null;
   steps: Step[];
   step: number;
   /** Asked to become active before its document arrived. */
@@ -35,7 +37,7 @@ export const findTab = (id: TabId) => state.tabs.find((tab) => tab.id === id);
 
 export function newTab(id: TabId): Tab {
   const tab: Tab = {
-    id, doc: null, page: null, article: null, anchor: null, steps: [], step: -1, wanted: false,
+    id, doc: null, page: null, article: null, anchor: null, held: null, steps: [], step: -1, wanted: false,
   };
   state.tabs.push(tab);
   return tab;

@@ -2,10 +2,12 @@ import { api, type Document, type TabId } from "./api";
 import { addCopyButtons } from "./copy";
 import { h, pause } from "./dom";
 import { updateImageNotice } from "./images";
+import { watchImages, withImages } from "./missing";
 import { fill, patch } from "./patch";
 import { problemScreen } from "./screens";
 import {
-  anchorFor, applyAnchor, captureAnchor, flushPosition, isOwnScroll, positionOf, scrollTo, scrollToFragment,
+  anchorFor, applyAnchor, captureAnchor, findHeld, flushPosition, HOLD, hold, isOwnScroll, reachesLine, scrollTo,
+  scrollToFragment,
 } from "./scroll";
 import { gone, reader } from "./shell";
 import { findTab, newTab, publish, state, type Tab } from "./state";
@@ -20,7 +22,9 @@ export function accept(doc: Document): Tab {
   const inPlace = shown && tab.article && shown.path === doc.path && !shown.problem && !doc.problem;
   tab.doc = doc;
   if (inPlace) update(tab, shown.html, doc.html);
-  else build(tab, doc);
+  // Pages of background tabs are made when they are first shown.
+  else if (tab === state.active) build(tab, doc);
+  else discard(tab);
 
   if (!tab.steps.length) {
     tab.steps = [{ path: doc.path, position: null }];
@@ -37,15 +41,19 @@ export function accept(doc: Document): Tab {
   return tab;
 }
 
+function discard(tab: Tab): void {
+  tab.page = tab.article = tab.anchor = tab.held = null;
+}
+
 function build(tab: Tab, doc: Document): void {
-  tab.anchor = null;
+  discard(tab);
   if (doc.problem) {
-    tab.article = null;
     tab.page = problemScreen(tab, doc.problem);
     return;
   }
   tab.article = h("article", { class: "doc" });
   tab.page = h("div", { class: "page" }, h("div", { class: "notices" }), tab.article);
+  watchImages(tab.article);
   fill(tab.article, doc.html);
   updateNotices(tab);
 }
@@ -54,22 +62,32 @@ function update(tab: Tab, previous: string, next: string): void {
   const live = tab === state.active;
   // Measuring again after our own scrolling would add up rounding errors, one per save.
   const anchor = live && !isOwnScroll() ? captureAnchor(tab) : tab.anchor;
-  const position = positionOf(anchor);
+  // A file caught while it is being written may lack the place where the reader is.
+  const held = tab.held && performance.now() < tab.held.until ? tab.held : null;
+  const wanted = held ?? (anchor && hold(anchor));
   // Neighbours to hold on to if the anchor itself is removed by this change.
   const others = anchor && live ? following(anchor.element) : [];
 
-  patch(tab.article!, previous, next);
+  const article = tab.article!;
+  withImages(article, () => patch(article, previous, next));
   updateNotices(tab);
 
-  if (!anchor || anchor.element.isConnected || (!live && tab.article!.contains(anchor.element))) {
+  let there = true;
+  if (held) {
+    const found = findHeld(tab, held);
+    tab.anchor = found.anchor;
+    there = found.sure;
+  } else if (!anchor || article.contains(anchor.element)) {
     tab.anchor = anchor;
   } else {
-    const other = others.find(([element]) => element.isConnected);
+    const other = others.find(([element]) => article.contains(element));
     tab.anchor = other
       ? { element: other[0], offset: other[1], height: 0 }
-      : anchorFor(tab, position);
+      : anchorFor(tab, wanted!.position);
+    there = !!other || reachesLine(article, wanted!.position.line);
   }
-  if (live) applyAnchor(tab.anchor);
+  const reached = !live || applyAnchor(tab.anchor);
+  tab.held = wanted && !(there && reached) ? { ...wanted, until: performance.now() + HOLD } : null;
 }
 
 function following(element: Element): [Element, number][] {
@@ -88,7 +106,8 @@ function updateNotices(tab: Tab): void {
   const wanted = tab.doc!.notices;
   const old = [...box.querySelectorAll(".notice-text")].map((line) => line.textContent);
   if (wanted.join("\n") !== old.join("\n")) {
-    box.replaceChildren(...wanted.map((text) => h("p", { class: "notice notice-text" }, text)));
+    for (const line of box.querySelectorAll(".notice-text")) line.remove();
+    box.prepend(...wanted.map((text) => h("p", { class: "notice notice-text" }, text)));
     if (tab === state.active && wanted.length) announce(wanted.join(" "));
   }
   updateImageNotice(tab, box);
@@ -153,6 +172,7 @@ export function activate(tab: Tab | null): void {
   void flushPosition();
   const first = tab && !tab.page?.dataset.seen;
   state.active = tab;
+  if (tab?.doc && !tab.page) build(tab, tab.doc);
   if (tab?.page) {
     mountPage(tab);
     if (first && tab.doc) {

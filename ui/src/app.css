@@ -157,7 +157,7 @@ button {
   display: flex;
   align-items: stretch;
   min-width: 120px;
-  max-width: 280px;
+  max-width: 300px;
   color: var(--muted);
   background: var(--bg);
 }
@@ -165,6 +165,11 @@ button {
 .tab-box:hover,
 .tab-box.is-active {
   color: var(--text);
+}
+
+/* Two parts need room for both. */
+.tab-box:has(.tab-folder:not(:empty)) {
+  min-width: 180px;
 }
 
 /* The accent underline means "this one", here as in the outline. */
@@ -181,14 +186,29 @@ button {
 }
 
 .tab {
+  display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
   padding: 0 32px 0 14px;
   font-size: 13px;
   text-align: start;
   white-space: nowrap;
+}
+
+/* The name gives way first: the folder is what tells these tabs apart. */
+.tab > span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tab-name {
+  flex: 0 1 auto;
+}
+
+.tab-folder {
+  flex: none;
+  max-width: calc(100% - 3em);
 }
 
 .tab:focus-visible {
@@ -199,9 +219,8 @@ button {
   color: var(--muted);
 }
 
-.tab-folder:not(:empty)::before {
-  content: "  ";
-  white-space: pre;
+.tab-folder:not(:empty) {
+  margin-inline-start: 0.6em;
 }
 
 .tab-close {
@@ -462,7 +481,8 @@ button {
   color: var(--muted);
   font-size: 13.5px;
   line-height: 1.35;
-  text-align: start;
+  text-align: left;
+  unicode-bidi: plaintext;
   overflow-wrap: anywhere;
 }
 
@@ -534,6 +554,7 @@ button {
 }
 
 #link-target {
+  display: flex;
   z-index: 4;
   bottom: 0;
   left: 0;
@@ -544,10 +565,27 @@ button {
   border-start-end-radius: 6px;
   color: var(--muted);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   direction: ltr;
   pointer-events: none;
+}
+
+/* The path is cut first, then the start of the host. The end of the host never is: it says whose
+   address this is. */
+.link-host {
+  display: flex;
+  flex: none;
+  max-width: calc(100% - 1.2em);
+}
+
+.link-start,
+.link-rest {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link-end {
+  flex: none;
 }
 
 #gone {

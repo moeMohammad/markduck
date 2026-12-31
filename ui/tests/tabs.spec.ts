@@ -1,4 +1,4 @@
-import { control, expect, scrollTo, scrollTop, test } from "./app";
+import { control, expect, expectSamePlace, scrollTo, scrollTop, test, topOf } from "./app";
 import { calls, change, doc, emit, openDocument } from "./backend";
 import { long } from "./fixtures";
 
@@ -100,4 +100,48 @@ test("many tabs scroll inside the strip", async ({ start }) => {
   await expect(page.getByRole("tab").last()).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(control(page, "Menu")).toBeVisible();
+});
+
+test("where space is short the folder stays readable and the name gives way", async ({ start }) => {
+  const page = await start({
+    documents: ["alpha", "beta", "gamma/docs", "delta/docs", "a-really-long-project-name-that-cannot-fit"].map((folder) => (
+      { path: `/work/${folder}/A longer name of a document.md`, html: `<p>${folder}</p>` })),
+  });
+  await page.setViewportSize({ width: 400, height: 500 });
+  const tabs = await page.locator(".tab").evaluateAll((all) => all.map((tab) => {
+    const [name, folder] = [...tab.children] as HTMLElement[];
+    return { cut: folder!.scrollWidth > folder!.clientWidth, name: name!.clientWidth, inside: folder!.getBoundingClientRect().right <= tab.getBoundingClientRect().right };
+  }));
+  expect(tabs.map((tab) => tab.cut)).toEqual([false, false, false, false, true]);
+  expect(tabs.every((tab) => tab.inside && tab.name > 15)).toBe(true);
+});
+
+test("the page of a background tab is made when it is first shown", async ({ start }) => {
+  const page = await start({ documents: [{ name: "a.md", html: "<p>A</p>" }, { name: "b.md", ...long(40), position: { line: 99, offset: 10 } }] });
+  await expect(page.getByRole("tab")).toHaveCount(2);
+  await change(page, 2, { html: long(40, (n) => (n === 40 ? "Changed." : "")).html });
+  await page.keyboard.press("Control+2");
+  await expect(page.getByText("Changed.")).toBeAttached();
+  expectSamePlace(await topOf(page, '[data-sourcepos^="99:"]'), -10);
+});
+
+test("the page can start again in the middle: all tabs return", async ({ start }) => {
+  const page = await start({
+    documents: [
+      ...three.slice(0, 2),
+      { name: "bad.md", problem: { kind: "unreadable", message: "“bad.md” could not be shown." } },
+      { name: "far.md", ...long(40), position: { line: 99, offset: 10 } },
+    ],
+    active: 4,
+  });
+  await page.reload();
+  await expect(page.getByRole("tab")).toHaveCount(4);
+  await expect(page.getByRole("tab", { name: "far.md" })).toHaveAttribute("aria-selected", "true");
+  expectSamePlace(await topOf(page, '[data-sourcepos^="99:"]'), -10);
+  await page.keyboard.press("Control+3");
+  await expect(page.locator(".screen")).toContainText("could not be shown");
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  // Nothing asks for the document again by itself.
+  expect(await calls(page, "reload")).toHaveLength(0);
+  expect(await calls(page, "document")).toHaveLength(0);
 });

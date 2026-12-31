@@ -7,8 +7,9 @@ const split = (path: string) => path.split(/[\\/]+/).filter(Boolean);
 
 /** Tab labels: the file name, with as many parent folders as it takes to tell same names apart. */
 export function labels(files: Named[]): { name: string; folder: string }[] {
-  return files.map((file, i) => {
-    const twins = files.filter((other, j) => j !== i && other.name === file.name);
+  return files.map((file) => {
+    // The same file in two tabs has nothing to tell apart.
+    const twins = files.filter((other) => other.name === file.name && other.folder !== file.folder);
     if (!twins.length) return { name: file.name, folder: "" };
     const parts = split(file.folder);
     let depth = 1;

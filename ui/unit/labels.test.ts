@@ -20,3 +20,8 @@ test("same names get as many folders as they need", () => {
 test("a file at the root next to one in a folder", () => {
   expect(folders("/README.md", "/docs/README.md")).toEqual(["", "docs"]);
 });
+
+test("the same file in two tabs needs no folder, another of that name does", () => {
+  expect(folders("/a/b/one.md", "/a/b/one.md")).toEqual(["", ""]);
+  expect(folders("/a/one.md", "/a/one.md", "/b/one.md")).toEqual(["a", "a", "b"]);
+});
