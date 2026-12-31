@@ -143,11 +143,11 @@ fn reply(shared: &Shared, document: Option<Document>) -> Reply<Document> {
 // --- Startup ---------------------------------------------------------------
 
 #[command(async)]
-fn ready(app: AppHandle, shared: State<Shared>) -> Startup {
+fn ready(shared: State<Shared>) -> Startup {
     timing::mark("ui-ready");
     let (documents, active) = shared.documents.ready();
     let tabs: Vec<_> = documents.iter().map(|document| document.tab).collect();
-    app::remember(&app, &tabs);
+    app::remember(&shared, &tabs);
     Startup {
         platform: std::env::consts::OS,
         version: env!("CARGO_PKG_VERSION"),
@@ -287,8 +287,8 @@ fn browse(app: &AppHandle, url: &str) -> Result<(), String> {
 #[command(async)]
 fn reload(app: AppHandle, shared: State<Shared>, tab: TabId, force: bool) -> Reply<Document> {
     let document = reply(&shared, shared.documents.reload(tab, force))?;
-    if force {
-        app::remember(&app, &[tab]);
+    if force && app::remember(&shared, &[tab]) {
+        settings_changed(&app);
     }
     Ok(document)
 }

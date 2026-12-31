@@ -230,7 +230,9 @@ fn on_document_event(app: &AppHandle, event: Event) {
     let shared = app.state::<Shared>();
     let _ = match event {
         Event::Opened { tab, activate } => {
-            remember(app, &[tab]);
+            if remember(&shared, &[tab]) {
+                ipc::settings_changed(app);
+            }
             app.emit("document_opened", Opened { tab, activate })
         }
         Event::Updated { tab } => app.emit("document_updated", Tab { tab }),
@@ -243,19 +245,16 @@ fn on_document_event(app: &AppHandle, event: Event) {
 }
 
 /// Puts opened files on the list of recent ones, unless they could not be read.
-pub fn remember(app: &AppHandle, tabs: &[TabId]) {
-    let shared = app.state::<Shared>();
-    let changed = shared.store.change(|data| {
+/// Returns whether that changed the list.
+pub fn remember(shared: &Shared, tabs: &[TabId]) -> bool {
+    shared.store.change(|data| {
         // Backwards, so that the first file ends up first.
         for &tab in tabs.iter().rev() {
             if let Some(path) = shared.documents.readable(tab) {
                 data.add_recent(&path);
             }
         }
-    });
-    if changed {
-        ipc::settings_changed(app);
-    }
+    })
 }
 
 pub fn is_shown(app: &AppHandle) -> bool {

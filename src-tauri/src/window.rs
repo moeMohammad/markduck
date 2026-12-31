@@ -25,14 +25,22 @@ pub fn prepare() {
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default())
+    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::default());
+    // WebKitGTK creates its folders in any case; they are no data of ours.
+    #[cfg(target_os = "linux")]
+    let builder = match app.path().app_cache_dir() {
+        Ok(folder) => builder.data_directory(folder),
+        Err(_) => builder,
+    };
+    let window = builder
         .title("MarkDuck")
         .inner_size(960.0, 1000.0)
         .min_inner_size(360.0, 300.0)
         .prevent_overflow()
         .visible(false)
-        // Leaves no traces of what was read in a browser cache.
-        .incognito(true)
+        // Leaves no traces of what was read in a browser cache. WebDriver only
+        // reaches the regular kind of session.
+        .incognito(std::env::var_os("TAURI_WEBVIEW_AUTOMATION").is_none())
         // The UI has its own; the webview's would reload the page or zoom it.
         .browser_accelerator_keys(false)
         .on_navigation(is_app_page)
