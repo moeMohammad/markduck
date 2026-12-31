@@ -14,18 +14,21 @@
       <string>Markdown document</string>
       <key>CFBundleTypeRole</key>
       <string>Viewer</string>
-      <!-- Alternate: listed under Open With, never chosen as the default. -->
+      <!--
+        Plain text rather than net.daringfireball.markdown: macOS prefers the app
+        with the more exact type over one with a higher rank, so naming Markdown
+        made MarkDuck the default ahead of TextEdit, even as Alternate.
+      -->
       <key>LSHandlerRank</key>
       <string>Alternate</string>
       <key>LSItemContentTypes</key>
       <array>
-        <string>net.daringfireball.markdown</string>
+        <string>public.plain-text</string>
       </array>
     </dict>
     <!--
-      When another app or macOS itself declares the type, its list of extensions
-      wins over ours below, and it may lack the rarer ones. Naming them here
-      keeps MarkDuck on offer for them.
+      When another app or macOS itself declares Markdown, its list of extensions
+      wins over ours below, and these two may not even count as text then.
     -->
     <dict>
       <key>CFBundleTypeName</key>
@@ -36,8 +39,6 @@
       <string>Alternate</string>
       <key>CFBundleTypeExtensions</key>
       <array>
-        <string>md</string>
-        <string>markdown</string>
         <string>mdown</string>
         <string>mkd</string>
       </array>
