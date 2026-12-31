@@ -15,7 +15,12 @@ step() { echo "== $*"; }
 fail() {
   echo "FAIL: $*" >&2
   screencapture -x "$out/failure.png" || true
-  cat "$timing" 2>/dev/null || true
+  cat "$timing" "$work/stderr" 2>/dev/null || true
+  # The crash report is written a moment after the crash.
+  sleep 5
+  for report in "$HOME"/Library/Logs/DiagnosticReports/markduck*; do
+    [ -e "$report" ] && cp "$report" "$out/"
+  done
   exit 1
 }
 until_ok() { # seconds, command...
@@ -49,17 +54,19 @@ step "file type"
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 # A copy with cp does not go through Finder, which would register it.
 "$lsregister" -f "$app"
+# Compiled first: running Swift registers Xcode again.
+swiftc -o "$work/handlers" packaging/tests/macos-handlers.swift
 if [ -n "${CI:-}" ]; then
   # Xcode is the default for Markdown wherever it is installed, which would hide
   # whether MarkDuck leaves TextEdit in place on an ordinary Mac.
-  for xcode in /Applications/Xcode*.app; do "$lsregister" -u "$xcode" || true; done
+  for xcode in /Applications/Xcode*.app; do "$lsregister" -u "$xcode" 2>/dev/null || true; done
 fi
 sleep 1
-swift packaging/tests/macos-handlers.swift "$work/docs" | tee "$out/handlers.txt"
+"$work/handlers" "$work/docs" | tee "$out/handlers.txt"
 grep -q "FAIL" "$out/handlers.txt" && fail "file type registration"
 
 step "open"
-open -a MarkDuck --env "MARKDUCK_TIMING=$timing" "$work/docs/sample.md"
+open -a MarkDuck --stderr "$work/stderr" --env "MARKDUCK_TIMING=$timing" "$work/docs/sample.md"
 until_ok 30 grep -q shown "$timing" || fail "never shown"
 tee "$out/timing.txt" < "$timing"
 sleep 3 # math and diagram arrive after the window
