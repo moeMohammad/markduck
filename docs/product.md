@@ -61,7 +61,7 @@ MarkDuck differs from the specifications on purpose in a few places, mostly abou
 ### Files
 
 - **Types:** `.md`, `.markdown`, `.mdown` and `.mkd` are offered to MarkDuck by the system. Any other text file can be opened with the dialog, by dropping it, or from the command line.
-- **Encoding:** UTF-8, or UTF-16 with a byte-order mark. Anything else is read as Windows-1252, and a line above the text says that some characters may be wrong.
+- **Encoding:** UTF-8, or UTF-16 with a byte-order mark. A few damaged characters in UTF-8 are replaced, and anything else is read as Windows-1252. In both cases a line above the text says so.
 - **What cannot be opened** (missing, no permission, a folder, a binary file) gets a tab with one sentence and a **Retry** button. When a missing file appears, it opens by itself.
 
 ### Limits
