@@ -241,6 +241,13 @@ jobs:
             "MarkDuck_${VERSION}_x64-setup.exe"
           sha256sum MarkDuck_* > SHA256SUMS
           { echo; echo '```'; cat SHA256SUMS; ls -lh | awk 'NR > 1 { print $5, $9 }'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sizes
+        working-directory: release
+        # The limits from SPEC.md. The AppImage has its own copy of WebKitGTK.
+        run: |
+          too_big=$(find . -name '*.exe' -size +15M -o -name '*.rpm' -size +15M -o -name '*.deb' -size +15M \
+            -o -name '*.dmg' -size +25M -o -name '*.AppImage' -size +100M)
+          [ -z "$too_big" ] || { echo "::error::over the size limit: $too_big"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: release

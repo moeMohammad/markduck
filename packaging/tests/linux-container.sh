@@ -52,7 +52,7 @@ case "$package" in
     if command -v pacman >/dev/null; then
       tools() { quiet pacman -Syu --noconfirm $tools_pacman mesa libglvnd; }
     else
-      tools() { quiet dnf -y install --setopt=install_weak_deps=False $tools_dnf mesa-libGL mesa-libEGL mesa-libgbm mesa-dri-drivers; }
+      tools() { quiet dnf -y install --setopt=install_weak_deps=False $tools_dnf mesa-libGL mesa-libEGL mesa-libgbm mesa-dri-drivers libglvnd-gles; }
     fi
     # Its libraries come with it or from the system, and --version needs them all.
     tools
