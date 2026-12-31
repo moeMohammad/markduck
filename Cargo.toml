@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/markduck-core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/moeMohammad/markduck"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# Unwinding stays on: a parser panic on a hostile document must not kill the app.
+panic = "unwind"
+
+# Keep the parser and highlighter fast enough to use in debug builds.
+[profile.dev.package."*"]
+opt-level = 2
+
+# Optimised but quick to rebuild, for trying things locally:
+#   cargo build --profile fast --features custom-protocol
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true
+strip = false

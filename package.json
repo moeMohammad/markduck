@@ -1,0 +1,28 @@
+{
+  "name": "markduck",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:ui": "playwright test",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13",
+    "idiomorph": "^0.9.0",
+    "katex": "^0.19.6",
+    "mermaid": "13.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "2.13",
+    "typescript": "7.1",
+    "vite": "8.4",
+    "vitest": "^5.1.2"
+  }
+}
