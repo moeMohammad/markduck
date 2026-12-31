@@ -107,7 +107,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: ./.github/actions/linux-deps
         with:
-          extra: webkit2gtk-driver xvfb openbox xdotool imagemagick dbus-x11
+          extra: webkitgtk-webdriver xvfb openbox xdotool imagemagick dbus-x11
       - uses: actions/setup-node@v7
         with:
           node-version: 24
