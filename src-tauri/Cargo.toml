@@ -29,6 +29,8 @@ arboard = { version = "3.7", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
+# To notice when the web process dies. Tauri's own copy.
+webkit2gtk = "3"
 # Hands a second launch to the running app before GTK starts. Already in the
 # tree through tauri-plugin-single-instance.
 zbus = "5.9"

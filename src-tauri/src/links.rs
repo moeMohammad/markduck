@@ -6,6 +6,8 @@ use std::{
 };
 
 use markduck_core::{classify, Target};
+use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};
+use tauri::Url;
 
 use crate::paths::{self, Refused};
 
@@ -28,7 +30,10 @@ pub enum Follow {
 pub fn decide(document: &Path, href: &str) -> Follow {
     match classify(href) {
         Target::Fragment(fragment) => Follow::Fragment(id(&fragment)),
-        Target::External(url) => Follow::Browser(url),
+        Target::External(url) => match address(&url) {
+            Some(url) => Follow::Browser(url),
+            None => Follow::Failed("This link is not a valid address.".into()),
+        },
         Target::Unsupported(_) => Follow::Nothing,
         Target::Network(_) => network(),
         Target::Local { path, fragment } => match paths::resolve(document, &path) {
@@ -51,6 +56,31 @@ fn local(document: &Path, path: PathBuf, fragment: Option<String>) -> Follow {
         Some(fragment) if paths::key(&path) == paths::key(document) => Follow::Fragment(fragment),
         fragment => Follow::Document { path, fragment },
     }
+}
+
+/// The address in the form that the UI shows on hover, so that no other program
+/// can read the document's spelling differently.
+fn address(text: &str) -> Option<String> {
+    let mut url = Url::parse(text).ok()?;
+    if url.scheme() == "mailto" {
+        // Some mail programs also take `attach`, which names a file to send.
+        let fields: Vec<_> = url
+            .query_pairs()
+            .filter(|(name, _)| {
+                ["to", "cc", "bcc", "subject", "body"].contains(&name.to_ascii_lowercase().as_str())
+            })
+            .map(|(name, value)| {
+                // Not `query_pairs_mut`, whose `+` for a space mail programs show as is.
+                let value = utf8_percent_encode(&value, NON_ALPHANUMERIC);
+                format!("{}={value}", name.to_ascii_lowercase())
+            })
+            .collect();
+        let fields = fields.join("&");
+        url.set_query(Some(fields.as_str()).filter(|fields| !fields.is_empty()));
+    } else if !url.has_host() {
+        return None;
+    }
+    Some(url.into())
 }
 
 fn network() -> Follow {
@@ -127,6 +157,19 @@ mod tests {
         for url in ["https://example.com/a?b#c", "mailto:a@example.com"] {
             assert_eq!(f.follow(url), Follow::Browser(url.into()));
         }
+    }
+
+    #[test]
+    fn addresses_leave_in_one_clear_spelling() {
+        let address = |text| address(text).unwrap_or_default();
+        assert_eq!(address(r"HTTPS:\\a.test\x"), "https://a.test/x");
+        assert_eq!(address("http:a.test"), "http://a.test/");
+        assert_eq!(address("https://"), "");
+        assert_eq!(
+            address("mailto:a@b.test?attach=/etc/passwd&Subject=a b&x=1"),
+            "mailto:a@b.test?subject=a%20b"
+        );
+        assert_eq!(address("mailto:a@b.test?attach=x"), "mailto:a@b.test");
     }
 
     #[test]

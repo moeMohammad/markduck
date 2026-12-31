@@ -4,7 +4,7 @@ use std::{
     borrow::Cow,
     fs::{self, File},
     io::Read,
-    path::Path,
+    path::{Path, PathBuf},
     time::UNIX_EPOCH,
 };
 
@@ -28,7 +28,7 @@ const KEEP: &AsciiSet = &NON_ALPHANUMERIC
 /// The address for an image written as `target` in `document`. `None` if it
 /// must not be requested at all.
 pub fn url(tab: TabId, document: &Path, target: &str) -> Option<String> {
-    let path = paths::resolve(document, target).ok()?;
+    let path = local(document, target)?;
     // A new address after the image changed makes a reload show the new one.
     let version = fs::metadata(path)
         .and_then(|metadata| metadata.modified())
@@ -43,6 +43,13 @@ pub fn url(tab: TabId, document: &Path, target: &str) -> Option<String> {
     };
     let target = utf8_percent_encode(target, KEEP);
     Some(format!("{base}/{tab}/{target}{version}"))
+}
+
+/// Images load by themselves, so unlike for links that the user clicks, the way
+/// to the file is checked too.
+fn local(document: &Path, target: &str) -> Option<PathBuf> {
+    let path = paths::resolve(document, target).ok()?;
+    (!paths::leads_away(document, &path)).then_some(path)
 }
 
 /// Reads files, so not for the main thread.
@@ -77,7 +84,7 @@ fn parse(path: &str) -> Option<(TabId, String)> {
 }
 
 fn read(document: &Path, target: &str) -> Option<(&'static str, Vec<u8>)> {
-    let path = paths::resolve(document, target).ok()?;
+    let path = local(document, target)?;
     let extension = paths::extension(&path);
     if !matches!(
         extension.as_str(),

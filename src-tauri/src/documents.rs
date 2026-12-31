@@ -112,6 +112,8 @@ struct Tab {
     /// Documents that the user opened despite their size.
     large_allowed: HashSet<PathBuf>,
     gone: bool,
+    /// Changes on disk will not be noticed, which the reader should know.
+    unwatched: bool,
     fragment: Option<String>,
     activate: bool,
     announced: bool,
@@ -233,6 +235,7 @@ impl Documents {
                     remote_allowed: HashSet::new(),
                     large_allowed: HashSet::new(),
                     gone: false,
+                    unwatched: false,
                     fragment,
                     activate,
                     announced: false,
@@ -387,6 +390,7 @@ impl Documents {
             tab.path = path.to_path_buf();
             tab.key = key;
             tab.gone = false;
+            tab.unwatched = false;
             tab.content = Content::Loading;
             tab.fragment = fragment;
         }
@@ -412,6 +416,27 @@ impl Documents {
 
     pub fn set_active(&self, tab: Option<TabId>) {
         self.lock().active = tab;
+    }
+
+    /// The page died, most likely of the document it was showing. Takes that out
+    /// so that the others can return. `false` if it had been taken out already.
+    pub fn blame_active(&self) -> bool {
+        let mut state = self.lock();
+        let id = state.active.or(state.tabs.first().map(|tab| tab.id));
+        let Some(tab) = id.and_then(|id| state.tab(id)) else {
+            return false;
+        };
+        if matches!(tab.content, Content::Problem(_)) {
+            return false;
+        }
+        tab.content = Content::Problem(Problem {
+            kind: ProblemKind::Unreadable,
+            message: format!(
+                "“{}” needs more memory or time than there is.",
+                paths::name(&tab.path)
+            ),
+        });
+        true
     }
 
     pub fn is_active(&self, tab: TabId) -> bool {
@@ -472,7 +497,13 @@ impl Documents {
             .map(|tab| tab.id)
             .collect();
         for id in tabs {
-            let event = self.check(id);
+            let mut event = self.check(id);
+            let unwatched = !self.watcher.is_watched(path);
+            if let Some(tab) = self.lock().tab(id) {
+                if std::mem::replace(&mut tab.unwatched, unwatched) != unwatched {
+                    event = event.or(Some(Event::Updated { tab: id }));
+                }
+            }
             // The UI does not know about a tab before it was announced.
             let announced = self.lock().tab(id).is_some_and(|tab| tab.announced);
             self.send(event.into_iter().filter(|_| announced).collect());
@@ -625,6 +656,17 @@ impl Tab {
             Content::Problem(problem) => (Rendered::default(), Some(problem.clone())),
             Content::Text { rendered, .. } => (*rendered.take()?, None),
         };
+        let mut notices = rendered.notices;
+        if self.unwatched && problem.is_none() {
+            let key = if cfg!(target_os = "macos") {
+                "Cmd"
+            } else {
+                "Ctrl"
+            };
+            notices.push(format!(
+                "Changes to this file will not appear by themselves. Press {key}+R to reload."
+            ));
+        }
         Some(Document {
             tab: self.id,
             path: paths::display(&self.path),
@@ -638,7 +680,7 @@ impl Tab {
             remote_allowed: self.remote_allowed.contains(&self.key),
             has_math: rendered.has_math,
             has_mermaid: rendered.has_mermaid,
-            notices: rendered.notices,
+            notices,
             problem,
             gone: self.gone,
             position: None,

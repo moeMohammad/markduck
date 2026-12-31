@@ -80,6 +80,7 @@ pub fn run(documents: Arc<Documents>) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     let builder = builder
         .enable_macos_default_menu(false)
+        .on_web_content_process_terminate(|webview| window::revive(webview.app_handle()))
         .menu(crate::menu::build)
         .on_menu_event(|app, event| {
             #[derive(Clone, Serialize)]

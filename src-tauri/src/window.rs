@@ -56,6 +56,15 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     if let Ok(theme) = window.theme() {
         set_background(app, theme);
     }
+    #[cfg(target_os = "linux")]
+    window.with_webview({
+        use webkit2gtk::WebViewExt;
+        let app = app.clone();
+        move |webview| {
+            let webview = webview.inner();
+            webview.connect_web_process_terminated(move |_, _| revive(&app));
+        }
+    })?;
 
     let app = app.clone();
     std::thread::spawn(move || {
@@ -63,6 +72,18 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         show(&app);
     });
     Ok(())
+}
+
+/// A document can be too much for the page, which then dies and leaves a dead
+/// picture. Loads it again without that document.
+pub fn revive(app: &AppHandle) {
+    eprintln!("markduck: the page stopped working and is loaded again");
+    let documents = &app.state::<app::Shared>().documents;
+    if documents.blame_active() {
+        if let Some(window) = main(app) {
+            let _ = window.reload();
+        }
+    }
 }
 
 /// Links go through `follow_link`; nothing may replace the page itself.

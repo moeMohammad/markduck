@@ -8,7 +8,10 @@ use std::{
     ffi::{OsStr, OsString},
     fs,
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    sync::{
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+        Arc, Mutex, MutexGuard,
+    },
     time::{Duration, Instant},
 };
 
@@ -21,7 +24,8 @@ use notify::{
 const SETTLE: Duration = Duration::from_millis(100);
 /// A program that never stops writing must not hold back the update forever.
 const SETTLE_LIMIT: Duration = Duration::from_millis(500);
-/// Some editors delete the file and create it again a moment later.
+/// Some editors delete the file and create it again a moment later, and
+/// programs that write slowly leave it empty for a while.
 const GONE_AFTER: Duration = Duration::from_millis(500);
 const MAX_LINKS: usize = 16;
 
@@ -31,7 +35,10 @@ enum Message {
     Stop,
 }
 
-pub struct Watcher(Sender<Message>);
+pub struct Watcher {
+    worker: Sender<Message>,
+    unwatched: Unwatched,
+}
 
 impl Watcher {
     /// `on_change` runs on the watcher's own thread with one of the watched
@@ -40,6 +47,8 @@ impl Watcher {
     pub fn new(on_change: impl Fn(&Path) + Send + 'static) -> Self {
         let (sender, messages) = mpsc::channel();
         let disk = sender.clone();
+        let unwatched = Unwatched::default();
+        let theirs = unwatched.clone();
         std::thread::spawn(move || {
             Worker {
                 disk,
@@ -47,24 +56,36 @@ impl Watcher {
                 files: HashMap::new(),
                 folders: HashSet::new(),
                 pending: HashMap::new(),
+                unwatched: theirs,
             }
             .run(messages, on_change)
         });
-        Self(sender)
+        Self {
+            worker: sender,
+            unwatched,
+        }
     }
 
     /// Replaces the set of watched files. Never fails: a file that cannot be
     /// watched is still readable, and can be reloaded by hand.
     pub fn watch(&self, files: HashSet<PathBuf>) {
-        let _ = self.0.send(Message::Files(files));
+        let _ = self.worker.send(Message::Files(files));
+    }
+
+    /// Known by the time `on_change` runs for a new file.
+    pub fn is_watched(&self, file: &Path) -> bool {
+        !lock(&self.unwatched).contains(file)
     }
 }
 
 impl Drop for Watcher {
     fn drop(&mut self) {
-        let _ = self.0.send(Message::Stop);
+        let _ = self.worker.send(Message::Stop);
     }
 }
+
+/// Files whose changes will go unnoticed.
+type Unwatched = Arc<Mutex<HashSet<PathBuf>>>;
 
 /// An entry in a folder whose change may affect a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,8 +97,8 @@ struct Point {
 struct Pending {
     since: Instant,
     due: Instant,
-    /// The file was missing at the last look and gets one more chance.
-    missing: bool,
+    /// The file was missing or empty at the last look and gets one more chance.
+    held: bool,
 }
 
 struct Worker {
@@ -87,6 +108,11 @@ struct Worker {
     files: HashMap<PathBuf, Vec<Point>>,
     folders: HashSet<PathBuf>,
     pending: HashMap<PathBuf, Pending>,
+    unwatched: Unwatched,
+}
+
+fn lock(unwatched: &Unwatched) -> MutexGuard<'_, HashSet<PathBuf>> {
+    unwatched.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 impl Worker {
@@ -175,15 +201,15 @@ impl Worker {
         let pending = self.pending.entry(file.to_path_buf()).or_insert(Pending {
             since: now,
             due: now,
-            missing: false,
+            held: false,
         });
         pending.due = (now + SETTLE).min(pending.since + SETTLE_LIMIT);
-        if pending.missing {
-            // It came back, which starts a new burst.
+        if pending.held {
+            // Something happens again, which starts a new burst.
             *pending = Pending {
                 since: now,
                 due: now + SETTLE,
-                missing: false,
+                held: false,
             };
         }
     }
@@ -207,10 +233,10 @@ impl Worker {
         self.update_folders();
         due.into_iter()
             .filter(|file| {
-                let missing = !file.exists();
+                let missing = !fs::metadata(file).is_ok_and(|m| m.len() > 0);
                 match self.pending.get_mut(file) {
-                    Some(pending) if missing && !pending.missing => {
-                        pending.missing = true;
+                    Some(pending) if missing && !pending.held => {
+                        pending.held = true;
                         pending.due = now + GONE_AFTER;
                         false
                     }
@@ -270,6 +296,12 @@ impl Worker {
             .values()
             .flatten()
             .map(|point| &point.folder)
+            .collect();
+        *lock(&self.unwatched) = self
+            .files
+            .iter()
+            .filter(|(_, points)| !points.iter().all(|p| self.folders.contains(&p.folder)))
+            .map(|(file, _)| file.clone())
             .collect();
         let unused: Vec<_> = self
             .folders
@@ -461,6 +493,21 @@ mod tests {
     }
 
     #[test]
+    fn a_file_emptied_for_a_moment_is_one_change() {
+        let f = Fixture::new();
+        fs::write(f.path("a.md"), "1").unwrap();
+        f.watch(&["a.md"]);
+        fs::write(f.path("a.md"), "").unwrap();
+        std::thread::sleep(Duration::from_millis(250));
+        fs::write(f.path("a.md"), "2").unwrap();
+        f.changed("a.md");
+        assert_eq!(fs::read(f.path("a.md")).unwrap(), b"2");
+        fs::write(f.path("a.md"), "").unwrap();
+        // Left empty, it is reported all the same.
+        f.changed("a.md");
+    }
+
+    #[test]
     fn deletion_and_return() {
         let f = Fixture::new();
         fs::write(f.path("a.md"), "1").unwrap();
@@ -523,6 +570,14 @@ mod tests {
         f.changed("link.md");
         fs::write(f.path("one/a.md"), "5").unwrap();
         f.quiet();
+    }
+
+    #[test]
+    fn knows_what_it_cannot_watch() {
+        let f = Fixture::new();
+        fs::write(f.path("a.md"), "1").unwrap();
+        f.watch(&["a.md"]);
+        assert!(f.watcher.is_watched(&f.path("a.md")));
     }
 
     #[test]

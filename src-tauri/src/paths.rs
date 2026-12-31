@@ -144,6 +144,60 @@ fn check(document: &str, path: &str, windows: bool) -> Result<(), Refused> {
     Ok(())
 }
 
+const MAX_LINKS: usize = 32;
+
+/// Whether reaching this path would contact another machine, because a symlink
+/// on the way leads there or because the system mounts such folders on demand.
+/// Looks at one step at a time and stops before the first one that would.
+pub fn leads_away(document: &Path, path: &Path) -> bool {
+    let trusted = place(document);
+    let steps = |path: &Path| -> Vec<PathBuf> {
+        let steps = path.components().rev();
+        steps.map(|step| step.as_os_str().into()).collect()
+    };
+    let mut rest = steps(path);
+    let mut at = PathBuf::new();
+    let mut links = 0;
+    while let Some(next) = rest.pop() {
+        if next == Path::new("..") {
+            at.pop();
+            continue;
+        }
+        let step = at.join(next);
+        if place(&step).is_some_and(|place| trusted.as_ref() != Some(&place)) {
+            return true;
+        }
+        match std::fs::read_link(&step) {
+            Ok(target) => {
+                links += 1;
+                if links > MAX_LINKS {
+                    return true;
+                }
+                rest.extend(steps(&target));
+            }
+            Err(_) => at = step,
+        }
+    }
+    false
+}
+
+/// The machine or automatic mount that a path belongs to, if any.
+fn place(path: &Path) -> Option<String> {
+    if cfg!(windows) {
+        let path = path.to_string_lossy();
+        // Links are stored in this form even when they stay on a drive.
+        let local = path
+            .strip_prefix(r"\\?\")
+            .filter(|rest| rest.as_bytes().get(1) == Some(&b':'));
+        return if local.is_some() { None } else { share(&path) };
+    }
+    let mut parts = path.components().skip(1);
+    let first = parts.next()?.as_os_str().to_str()?;
+    // The root of an automounter: naming a host below it connects to the host.
+    let host = parts.next()?.as_os_str().to_string_lossy();
+    matches!(first, "net" | "afs").then(|| format!("{first}/{host}"))
+}
+
 /// `\\server\share`, lower-cased, if the path starts with one.
 fn share(path: &str) -> Option<String> {
     let path = path.replace('/', "\\");
@@ -180,6 +234,48 @@ fn is_device_name(component: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn links_to_automatic_mounts_are_noticed() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let document = root.join("a.md");
+        std::fs::create_dir(root.join("img")).unwrap();
+        std::fs::write(root.join("img/x.png"), "").unwrap();
+        symlink("img", root.join("ok")).unwrap();
+        symlink("../img/x.png", root.join("img/up.png")).unwrap();
+        symlink("/net/evil.test/share", root.join("far")).unwrap();
+        symlink("far/x.png", root.join("indirect.png")).unwrap();
+        symlink("loop.png", root.join("loop.png")).unwrap();
+        for fine in ["img/x.png", "ok/x.png", "img/up.png", "none/none.png"] {
+            assert!(!leads_away(&document, &root.join(fine)), "{fine}");
+        }
+        for bad in ["far/x.png", "indirect.png", "loop.png"] {
+            assert!(leads_away(&document, &root.join(bad)), "{bad}");
+        }
+        assert!(leads_away(&document, Path::new("/net/evil.test/x.png")));
+        assert!(!leads_away(
+            Path::new("/net/ours/a.md"),
+            Path::new("/net/ours/x.png")
+        ));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn shares_are_places() {
+        assert!(leads_away(
+            Path::new(r"C:\docs\a.md"),
+            Path::new(r"\\server\share\x.png")
+        ));
+        assert_eq!(place(Path::new(r"\\?\C:\docs\x.png")), None);
+        assert!(place(Path::new(r"\\?\UNC\server\share")).is_some());
+        assert!(!leads_away(
+            Path::new(r"C:\docs\a.md"),
+            Path::new(r"C:\docs\x.png")
+        ));
+    }
 
     #[cfg(unix)]
     #[test]
