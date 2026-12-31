@@ -15,8 +15,9 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set +e
           ls=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-          plutil -extract CFBundleDocumentTypes json -o - /System/Applications/TextEdit.app/Contents/Info.plist || true
+          plutil -p /System/Applications/TextEdit.app/Contents/Info.plist | grep -B8 -A8 "plain-text"
           swiftc -o handlers packaging/tests/macos-handlers.swift
           for x in /Applications/Xcode*.app; do $ls -u "$x" 2>/dev/null || true; done
           gh run download 53023955833 -n package-macos
