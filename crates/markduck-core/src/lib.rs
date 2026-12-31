@@ -1,6 +1,10 @@
 //! Markdown → safe HTML. Knows nothing about Tauri, windows or the file system.
 
+mod target;
+
 use serde::Serialize;
+
+pub use target::{classify, Target};
 
 /// Maps a local image reference from the document (percent-decoded, never a
 /// network path) to the URL the webview should request. `None` drops the image.
@@ -33,28 +37,15 @@ pub struct Rendered {
     pub notices: Vec<String>,
 }
 
-/// Where a link or image reference points. Shared by the renderer and the app.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Target {
-    /// `#heading`, percent-decoded, without the `#`.
-    Fragment(String),
-    /// `http:`, `https:` or `mailto:`, unchanged.
-    External(String),
-    /// A path on this machine, percent-decoded; may be relative.
-    Local {
-        path: String,
-        fragment: Option<String>,
-    },
-    /// `\\server\share`, `//server/…`, `file://server/…`. Never touched.
-    Network(String),
-    /// Any other scheme. Does nothing.
-    Unsupported(String),
-}
-
-pub fn classify(_href: &str) -> Target {
-    todo!()
-}
-
-pub fn render(_bytes: &[u8], _options: &RenderOptions) -> Rendered {
-    Rendered::default()
+pub fn render(bytes: &[u8], _options: &RenderOptions) -> Rendered {
+    let text = String::from_utf8_lossy(bytes);
+    let mut options = comrak::Options::default();
+    options.extension.table = true;
+    options.extension.strikethrough = true;
+    options.extension.autolink = true;
+    options.extension.tasklist = true;
+    Rendered {
+        html: ammonia::clean(&comrak::markdown_to_html(&text, &options)),
+        ..Rendered::default()
+    }
 }

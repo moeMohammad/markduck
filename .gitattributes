@@ -1,0 +1,4 @@
+# Fixtures test exact bytes: line endings, UTF-16, Latin-1.
+fixtures/** -text
+# Snapshots compare text; keep them as written on Windows too.
+*.snap text eol=lf
