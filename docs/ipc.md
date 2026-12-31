@@ -46,3 +46,7 @@ Local images are requested through the `mdimg` scheme: `mdimg://localhost/<tab>/
 ## Showing the window
 
 The window starts hidden. The UI attaches its listeners, calls `ready`, puts the HTML in the page and calls `painted`; Rust then shows the window. Do not wait for `requestAnimationFrame` before `painted`: a hidden webview may never run it. A one-second timer in Rust shows the window regardless.
+
+Calling `ready` again, for example after the page was reloaded, returns every open document with its HTML once more. `mark` takes names made of letters, digits and `-`; others are ignored.
+
+A link opened in a new tab arrives as an opened document that is not activated. If its file already has a tab, that tab is activated instead.

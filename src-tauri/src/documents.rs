@@ -81,7 +81,8 @@ pub enum Event {
 #[derive(Debug, Default)]
 pub struct Request {
     pub paths: Vec<PathBuf>,
-    /// Shows the first of them. Off for links opened in a background tab.
+    /// Shows the first of them. Off for links opened in a background tab; a
+    /// file that already has a tab is shown in any case.
     pub activate: bool,
     /// Heading to show in the first one, with prefix.
     pub fragment: Option<String>,
@@ -212,9 +213,11 @@ impl Documents {
                     if tab.gone || matches!(tab.content, Content::Problem(_)) {
                         load.push(tab.id);
                     }
-                    if activate && tab.announced {
+                    // Also for a link meant for a background tab: otherwise
+                    // the click would seem to do nothing.
+                    if index == 0 && tab.announced {
                         events.push(Event::Activated { tab: tab.id });
-                    } else if activate {
+                    } else if index == 0 {
                         tab.activate = true;
                     }
                     continue;
@@ -854,6 +857,12 @@ mod tests {
         assert_eq!(f.documents.document(tab).unwrap().name, "b.md");
         // Already open, so only switched to.
         f.open(&["b.md"]);
+        assert_eq!(f.event(), Event::Activated { tab });
+        f.documents.open(Request {
+            paths: vec![f.root.join("b.md")],
+            activate: false,
+            fragment: None,
+        });
         assert_eq!(f.event(), Event::Activated { tab });
     }
 

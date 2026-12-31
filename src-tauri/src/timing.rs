@@ -69,6 +69,7 @@ fn write(timing: &Timing, step: &str, elapsed: Duration) {
 }
 
 /// When this process started, in Unix milliseconds.
+#[cfg(target_os = "linux")]
 pub fn started_unix_ms() -> u64 {
     unix_ms().saturating_sub(process_age().unwrap_or_default().as_millis() as u64)
 }
