@@ -58,7 +58,7 @@ fn front_matter_delimiter(text: &str) -> Option<&'static str> {
         "+++" => "+++",
         _ => return None,
     };
-    let mut looks_like_data = true;
+    let mut looks_like_data = false;
     let mut first = true;
     for line in lines {
         if line.trim_end() == delimiter {
@@ -88,7 +88,7 @@ mod tests {
             ("---  \n# comment\ntitle: x\n---", Some("---")),
             ("+++\ntitle = \"x\"\n+++\n", Some("+++")),
             ("+++\n[extra]\na = 1\n+++\n", Some("+++")),
-            ("---\n---\n", Some("---")),
+            ("---\n---\n", None),
             ("---\n\nText\n\n---\n", None),
             ("---\nJust text\n---\n", None),
             ("---\ntitle: x\n", None),

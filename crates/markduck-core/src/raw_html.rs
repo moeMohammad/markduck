@@ -94,10 +94,9 @@ const AS_DIV: [&str; 11] = [
     "section",
 ];
 
-/// Removed together with what is inside: it is code, or text not meant for reading.
-const DROPPED_WITH_CONTENT: [&str; 13] = [
-    "iframe", "math", "noembed", "noframes", "object", "script", "select", "style", "svg",
-    "template", "textarea", "title", "xmp",
+/// Removed together with what is inside, which is code and not text to read.
+pub(crate) const DROPPED_WITH_CONTENT: [&str; 8] = [
+    "iframe", "math", "noembed", "noframes", "script", "style", "svg", "template",
 ];
 
 const VOID: [&str; 6] = ["br", "col", "hr", "img", "source", "wbr"];

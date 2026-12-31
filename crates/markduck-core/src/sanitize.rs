@@ -12,7 +12,7 @@ use ammonia::Builder;
 use crate::highlight;
 use crate::images::{is_data_image, parse_srcset};
 use crate::outline::ID_PREFIX;
-use crate::raw_html::ALLOWED_TAGS;
+use crate::raw_html::{ALLOWED_TAGS, DROPPED_WITH_CONTENT};
 use crate::target::{classify, Target};
 
 /// Every class MarkDuck generates, besides the `hl-` ones.
@@ -66,10 +66,7 @@ fn builder(allow_remote_images: bool) -> Builder<'static> {
     let mut builder = Builder::empty();
     builder
         .tags(ALLOWED_TAGS.iter().chain(&OWN_TAGS).copied().collect())
-        .clean_content_tags(set(&[
-            "script", "style", "iframe", "noembed", "noframes", "textarea", "title", "xmp", "svg",
-            "math", "template", "object",
-        ]))
+        .clean_content_tags(set(&DROPPED_WITH_CONTENT))
         .generic_attributes(set(&[
             "align",
             "class",
@@ -194,8 +191,8 @@ mod tests {
             ),
             ("<form action=x><button>a</button></form>", "a"),
             (
-                "<iframe src=x></iframe><object data=x>a</object><embed src=x>",
-                "",
+                "<iframe src=x>a</iframe><object data=x>b</object><embed src=x>",
+                "b",
             ),
             (
                 "<svg><a xlink:href=javascript:x>a</a></svg><math>b</math>",

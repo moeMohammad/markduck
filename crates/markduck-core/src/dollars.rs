@@ -5,7 +5,7 @@
 //! another. Such mistakes are easy to see in the result, so they are escaped in the
 //! source and the document is parsed again.
 
-use comrak::nodes::{LineColumn, Node, NodeValue};
+use comrak::nodes::{LineColumn, Node, NodeMath, NodeValue};
 
 /// Escapes every `$` that began something which is no formula. `None` if there is
 /// nothing to correct.
@@ -15,10 +15,8 @@ pub(crate) fn correct(root: Node<'_>, text: &str) -> Option<String> {
         let data = node.data();
         match &data.value {
             NodeValue::MathBlock(math) if !math.closed => signs.push((data.sourcepos.start, 2)),
-            NodeValue::Math(math) if math.dollar_math && !math.display_math => {
-                if math.literal.contains('`') || runs_into_word(node) {
-                    signs.push((data.sourcepos.start, 1));
-                }
+            NodeValue::Math(math) if is_mistaken(node, math) => {
+                signs.push((data.sourcepos.start, 1));
             }
             _ => {}
         }
@@ -57,6 +55,10 @@ pub(crate) fn correct(root: Node<'_>, text: &str) -> Option<String> {
     }
     corrected.push_str(&text[last..]);
     Some(corrected)
+}
+
+fn is_mistaken(node: Node<'_>, math: &NodeMath) -> bool {
+    math.dollar_math && !math.display_math && (math.literal.contains('`') || runs_into_word(node))
 }
 
 /// `$HOME/$USER`: a formula does not end right before a word. Except in "the `$n$`th".

@@ -2012,7 +2012,9 @@ version = "0.1.0"
 dependencies = [
  "ammonia",
  "comrak",
+ "ego-tree",
  "encoding_rs",
+ "entities",
  "insta",
  "scraper",
  "serde",
