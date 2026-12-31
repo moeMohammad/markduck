@@ -46,8 +46,14 @@ else
 fi
 
 step "file type"
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 # A copy with cp does not go through Finder, which would register it.
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
+"$lsregister" -f "$app"
+if [ -n "${CI:-}" ]; then
+  # Xcode is the default for Markdown wherever it is installed, which would hide
+  # whether MarkDuck leaves TextEdit in place on an ordinary Mac.
+  for xcode in /Applications/Xcode*.app; do "$lsregister" -u "$xcode" || true; done
+fi
 sleep 1
 swift packaging/tests/macos-handlers.swift "$work/docs" | tee "$out/handlers.txt"
 grep -q "FAIL" "$out/handlers.txt" && fail "file type registration"

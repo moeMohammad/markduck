@@ -74,8 +74,6 @@ Step 'open'
 $env:MARKDUCK_TIMING = "$work\timing"
 $app = Start-Process $exe -ArgumentList "`"$work\sample.md`"" -PassThru
 if (-not (Wait-For 60 { (Test-Path "$work\timing") -and (Select-String -Quiet shown "$work\timing") })) { Fail 'never shown' }
-Copy-Item "$work\timing" "$out\timing.txt"
-Get-Content "$work\timing"
 if (-not (Wait-For 5 { (Title) -match 'sample\.md' })) { Fail "window title '$(Title)'" }
 Start-Sleep 3 # math and diagram arrive after the window
 Screenshot window
@@ -103,6 +101,10 @@ $both = Wait-For 30 {
 Screenshot verb
 if (-not $both) { Fail 'the verb did not open one tab per file' }
 if (-not (Wait-For 10 { @(Get-Process markduck).Count -eq 1 })) { Fail 'more than one process stayed' }
+
+# The first start sets up WebView2's folder and takes much longer than the next.
+Copy-Item "$work\timing" "$out\timing.txt"
+Get-Content "$work\timing"
 
 Step 'uninstall'
 # The app is still open: the uninstaller has to cope with that too.

@@ -15,6 +15,8 @@ case "$1" in
   *) echo "unknown system $1" >&2; exit 2 ;;
 esac
 package=$(realpath "$2")
+# Downloading it as an artifact drops the permission, as a browser would.
+chmod +x "$package"
 out=packaging/out/tests/${1/:/-}-${package##*.}
 mkdir -p "$out"
 

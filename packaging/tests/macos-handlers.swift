@@ -11,5 +11,6 @@ for ext in ["md", "markdown", "mdown", "mkd"] {
     let all = NSWorkspace.shared.urlsForApplications(toOpen: file).map { $0.lastPathComponent }
     print(".\(ext) type=\(type) default=\(first) all=\(all)")
     if !all.contains("MarkDuck.app") { print("FAIL: .\(ext) does not offer MarkDuck") }
-    if first == "MarkDuck.app" { print("FAIL: MarkDuck became the default for .\(ext)") }
+    // Being the only app for a rare extension is no takeover: nothing opened it before.
+    if first == "MarkDuck.app" && all.count > 1 { print("FAIL: MarkDuck became the default for .\(ext)") }
 }
