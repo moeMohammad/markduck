@@ -146,25 +146,22 @@ fn look(app: &AppHandle) {
         return;
     }
     let result = tauri::async_runtime::block_on(async {
+        // Fails without a network. The next start then tries again.
         let update = find(app, installation).await?;
-        // Without a network, the next start tries again. Whatever goes wrong from
-        // here on would go wrong again, after another download.
-        shared.store.change(|data| data.set_update_checked(now()));
-        let Some(update) = update else {
-            shared.store.change(|data| data.set_found_update(None));
-            return Ok(());
+        let version = update.as_ref().map(|update| update.version.clone());
+        let result = match update {
+            Some(update) if installation.when != When::OnRequest => {
+                fetch(app, installation, update).await.map(drop)
+            }
+            _ => {
+                shared.store.change(|data| data.set_found_update(version));
+                Ok(())
+            }
         };
-        if installation.when == When::OnRequest {
-            let version = update.version.clone();
-            shared
-                .store
-                .change(|data| data.set_found_update(Some(version)));
-            return Ok(());
-        }
-        let bytes = update.download(|_, _| {}, || {}).await?;
-        install(app, installation, &update, bytes)?;
-        *lock(&shared.updates.installed) = Some(update.version);
-        Ok::<_, Error>(())
+        // Not before the download, which ends when the reader quits and has to start
+        // over then. But also after an error, which another one would only repeat.
+        shared.store.change(|data| data.set_update_checked(now()));
+        result
     });
     match result {
         Ok(()) => ipc::settings_changed(app),
@@ -181,20 +178,19 @@ pub fn install_found(app: &AppHandle) -> Outcome {
     };
     let _work = lock(&shared.updates.work);
     let result = tauri::async_runtime::block_on(async {
-        let Some(update) = find(app, installation).await? else {
-            return Ok(false);
-        };
-        let bytes = update.download(|_, _| {}, || {}).await?;
-        if !install(app, installation, &update, bytes)? {
-            return Ok(false);
+        match find(app, installation).await? {
+            Some(update) => fetch(app, installation, update).await,
+            None => {
+                // Withdrawn in the meantime.
+                shared.store.change(|data| data.set_found_update(None));
+                Ok(false)
+            }
         }
-        *lock(&shared.updates.installed) = Some(update.version);
-        Ok::<_, Error>(true)
     });
+    ipc::settings_changed(app);
     match result {
         Ok(true) => {
             shared.store.change(|data| data.set_found_update(None));
-            ipc::settings_changed(app);
             Outcome::Installed
         }
         Ok(false) => Outcome::Cancelled,
@@ -224,6 +220,20 @@ async fn find(app: &AppHandle, installation: &Installation) -> Result<Option<Upd
         update.timeout = Some(DOWNLOAD_LIMIT);
     }
     Ok(update)
+}
+
+/// Returns whether it is installed now.
+async fn fetch(
+    app: &AppHandle,
+    installation: &Installation,
+    update: Update,
+) -> Result<bool, Error> {
+    let bytes = update.download(|_, _| {}, || {}).await?;
+    let done = install(app, installation, &update, bytes)?;
+    if done {
+        *lock(&app.state::<Shared>().updates.installed) = Some(update.version);
+    }
+    Ok(done)
 }
 
 /// Returns whether it was done; asked for a password, people may change their mind.
