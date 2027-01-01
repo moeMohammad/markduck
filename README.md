@@ -22,15 +22,15 @@ It is a reader, not an editor or a notes app. Keep writing in the editor you lik
 
 ## Download
 
-All files are on the [latest release page](https://github.com/moeMohammad/markduck/releases/latest). These are the names for version 1.0.0:
+All files are on the [latest release page](https://github.com/moeMohammad/markduck/releases/latest). These are the names for version 1.1.0:
 
 | System | File |
 |---|---|
-| macOS 13 or later, Apple silicon and Intel | [`MarkDuck_1.0.0_universal.dmg`](https://github.com/moeMohammad/markduck/releases/latest) |
-| Windows 10 and 11, x86-64 | [`MarkDuck_1.0.0_x64-setup.exe`](https://github.com/moeMohammad/markduck/releases/latest) |
-| Fedora, openSUSE and similar, x86-64 | [`MarkDuck_1.0.0_x86_64.rpm`](https://github.com/moeMohammad/markduck/releases/latest) |
-| Debian, Ubuntu, Mint and similar, x86-64 | [`MarkDuck_1.0.0_amd64.deb`](https://github.com/moeMohammad/markduck/releases/latest) |
-| Any other Linux, x86-64 | [`MarkDuck_1.0.0_x86_64.AppImage`](https://github.com/moeMohammad/markduck/releases/latest) |
+| macOS 13 or later, Apple silicon and Intel | [`MarkDuck_1.1.0_universal.dmg`](https://github.com/moeMohammad/markduck/releases/latest) |
+| Windows 10 and 11, x86-64 | [`MarkDuck_1.1.0_x64-setup.exe`](https://github.com/moeMohammad/markduck/releases/latest) |
+| Fedora, openSUSE and similar, x86-64 | [`MarkDuck_1.1.0_x86_64.rpm`](https://github.com/moeMohammad/markduck/releases/latest) |
+| Debian, Ubuntu, Mint and similar, x86-64 | [`MarkDuck_1.1.0_amd64.deb`](https://github.com/moeMohammad/markduck/releases/latest) |
+| Any other Linux, x86-64 | [`MarkDuck_1.1.0_x86_64.AppImage`](https://github.com/moeMohammad/markduck/releases/latest) |
 
 On Linux, prefer the `.rpm` or `.deb`: they are much smaller than the AppImage and use the web engine that your system keeps up to date. They need glibc 2.35 or later, found in Ubuntu 22.04, Debian 12 and anything newer.
 
@@ -50,7 +50,7 @@ grep universal.dmg SHA256SUMS | shasum -a 256 --check
 
 ```powershell
 # Windows: compare this with the line in SHA256SUMS
-Get-FileHash .\MarkDuck_1.0.0_x64-setup.exe
+Get-FileHash .\MarkDuck_1.1.0_x64-setup.exe
 ```
 
 ## Install
@@ -77,16 +77,16 @@ xattr -dr com.apple.quarantine /Applications/MarkDuck.app
 ### Linux
 
 ```sh
-sudo dnf install ./MarkDuck_1.0.0_x86_64.rpm                             # Fedora
-sudo zypper install --allow-unsigned-rpm ./MarkDuck_1.0.0_x86_64.rpm     # openSUSE
-sudo apt install ./MarkDuck_1.0.0_amd64.deb                              # Debian, Ubuntu, Mint
+sudo dnf install ./MarkDuck_1.1.0_x86_64.rpm                             # Fedora
+sudo zypper install --allow-unsigned-rpm ./MarkDuck_1.1.0_x86_64.rpm     # openSUSE
+sudo apt install ./MarkDuck_1.1.0_amd64.deb                              # Debian, Ubuntu, Mint
 ```
 
 The AppImage needs no installation:
 
 ```sh
-chmod +x MarkDuck_1.0.0_x86_64.AppImage
-./MarkDuck_1.0.0_x86_64.AppImage
+chmod +x MarkDuck_1.1.0_x86_64.AppImage
+./MarkDuck_1.1.0_x86_64.AppImage
 ```
 
 If something does not work, see [Troubleshooting](docs/troubleshooting.md).

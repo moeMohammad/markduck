@@ -4,6 +4,8 @@ All notable changes to MarkDuck. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
 ### Added
 
 - **MarkDuck keeps itself up to date.** Once a day it looks for a new version and installs it quietly. When one is there, ⋯ shows a small dot, and the menu offers to restart with the same files open. With the `.rpm` and `.deb`, choose **Install version …** there; the system asks for your password.
@@ -41,5 +43,6 @@ The first version. MarkDuck opens Markdown files quickly and shows them in a qui
 - MarkDuck was developed and tested on Fedora. On macOS and Windows, automatic tests install and start it, but no one has used it there by hand yet. Please [report](https://github.com/moeMohammad/markduck/issues) what does not work.
 - MarkDuck does not update itself. New versions appear on the releases page.
 
-[Unreleased]: https://github.com/moeMohammad/markduck/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/moeMohammad/markduck/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/moeMohammad/markduck/releases/tag/v1.1.0
 [1.0.0]: https://github.com/moeMohammad/markduck/releases/tag/v1.0.0
