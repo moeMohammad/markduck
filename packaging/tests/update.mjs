@@ -104,7 +104,7 @@ async function run() {
     if (system.asks) {
       await sleep(2000);
       if (downloads() || hash() !== before) throw new Error("FAIL: installed without being asked");
-      await system.chooseUpdate(); // "Install version …"
+      await system.chooseUpdate(document); // "Install version …"
     }
     await until("it downloads the new one", 60, () => downloads() === 1);
     if (!system.atExit) await until("the program is replaced", 60, () => hash() && hash() !== before);
@@ -113,7 +113,7 @@ async function run() {
     const first = system.pids();
     if (first.length !== 1) throw new Error(`FAIL: ${first.length} processes`);
 
-    await system.chooseUpdate(); // "Restart to use version …"
+    await system.chooseUpdate(document); // "Restart to use version …"
     await until("it starts again as another process", 90, () => {
       const now = system.pids();
       return now.length === 1 && now[0] !== first[0];
@@ -210,17 +210,12 @@ const systems = {
     start: (file) => sh("open", ["-a", "/Applications/MarkDuck.app", file]),
     pids: () => (spawnSync("pgrep", ["-x", "markduck"], { encoding: "utf8" }).stdout ?? "").trim().split("\n").filter(Boolean),
     title: () => osascript('tell application "System Events" to get name of windows of process "markduck"'),
-    async chooseUpdate() {
-      osascript(
-        'tell application "System Events" to tell process "markduck"',
-        "set frontmost to true",
-        "set {x, y} to position of window 1",
-        "set {w, h} to size of window 1",
-        "click at {x + w - 30, y + 28 + 30}",
-        "delay 1",
-        "key code 36",
-        "end tell",
-      );
+    // GitHub's Macs let no script click. So this is the end of the app, and then the
+    // command from updates.rs; the menu entry itself stays untested here.
+    async chooseUpdate(file) {
+      osascript('quit app "MarkDuck"');
+      while (this.pids().length) await sleep(200);
+      sh("/usr/bin/open", ["-n", "-a", "/Applications/MarkDuck.app", file]);
     },
     screenshot: (file) => spawnSync("screencapture", ["-x", file]),
     stop: () => spawnSync("pkill", ["-x", "markduck"]),

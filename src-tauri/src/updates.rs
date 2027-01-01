@@ -342,10 +342,12 @@ fn run_installer(
 }
 
 /// What makes the NSIS installer start MarkDuck. The plugin would pass on the
-/// arguments of this process, but other files may be open by now. The quotes also
-/// keep NSIS from taking a `/` for an option of its own.
+/// arguments of this process, but other files may be open by now.
+///
+/// The `--` has to be there: NSIS takes the quotes off a value that begins with one,
+/// and a path with spaces would fall apart.
 fn restart_arguments(files: &[PathBuf]) -> Vec<std::ffi::OsString> {
-    let mut arguments = vec!["/R".into(), "/ARGS".into()];
+    let mut arguments = vec!["/R".into(), "/ARGS".into(), "--".into()];
     for file in files {
         let mut quoted = std::ffi::OsString::from("\"");
         quoted.push(file);
@@ -658,7 +660,7 @@ mod tests {
         let files = [PathBuf::from("C:\\a b.md"), PathBuf::from("C:\\c.md")];
         assert_eq!(
             restart_arguments(&files),
-            ["/R", "/ARGS", "\"C:\\a b.md\"", "\"C:\\c.md\""]
+            ["/R", "/ARGS", "--", "\"C:\\a b.md\"", "\"C:\\c.md\""]
         );
     }
 

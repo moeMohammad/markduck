@@ -117,7 +117,7 @@ podman run --rm --security-opt label=disable --shm-size=512m -v "$PWD:/w" -w /w 
 gh workflow run updates.yml                           # on all three systems
 ```
 
-In a container there is nobody to type a password, so `pkexec` is replaced there. The real dialog is a check by hand.
+In a container there is nobody to type a password, so `pkexec` is replaced there. The real dialog is a check by hand. So is the menu entry on macOS, because GitHub's Macs let no script click; there the test quits MarkDuck and runs the command for the restart itself.
 
 ## Platforms
 
