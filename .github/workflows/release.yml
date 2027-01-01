@@ -73,14 +73,7 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: npm ci
-      - name: Get nfpm
-        env:
-          VERSION: 2.49.2
-          SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
-        run: |
-          curl -fsSL -o nfpm.tar.gz "https://github.com/goreleaser/nfpm/releases/download/v$VERSION/nfpm_${VERSION}_Linux_x86_64.tar.gz"
-          echo "$SHA256  nfpm.tar.gz" | sha256sum --check
-          sudo tar -xzf nfpm.tar.gz -C /usr/local/bin nfpm
+      - uses: ./.github/actions/nfpm
       - run: packaging/build-linux.sh
       - uses: actions/upload-artifact@v7
         with:
@@ -106,10 +99,17 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: npm ci
       - run: npx tauri build --target universal-apple-darwin
+      # The app itself, which installed copies update themselves with. Without the
+      # variable, tar adds files that would break the signature of the app.
+      - name: Pack the app
+        working-directory: target/universal-apple-darwin/release/bundle
+        env:
+          COPYFILE_DISABLE: 1
+        run: tar -czf "dmg/MarkDuck_$(node ../../../../packaging/set-version.mjs --print)_universal.app.tar.gz" -C macos MarkDuck.app
       - uses: actions/upload-artifact@v7
         with:
           name: package-macos
-          path: target/universal-apple-darwin/release/bundle/dmg/MarkDuck_*_universal.dmg
+          path: target/universal-apple-darwin/release/bundle/dmg/MarkDuck_*_universal.*
           if-no-files-found: error
 
   windows:
@@ -223,6 +223,10 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - uses: actions/download-artifact@v8
         with:
           pattern: package-*
@@ -231,6 +235,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: notes
+      # Before any secret is around, and without running the packages' scripts.
+      - run: npm ci --ignore-scripts
+      - name: Signatures and latest.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.ref_type == 'tag' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || 'test' }}
+        run: |
+          other=()
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            # Nothing but a release gets a signature that installed copies accept.
+            npx tauri signer generate --ci -p test -w key >/dev/null
+            TAURI_SIGNING_PRIVATE_KEY=$(cat key)
+            other=(--public key.pub)
+          fi
+          node packaging/updates.mjs release "$VERSION" --notes notes.md "${other[@]}"
       - name: Checksums
         working-directory: release
         run: |
@@ -239,6 +258,8 @@ jobs:
           ls "MarkDuck_${VERSION}_universal.dmg" "MarkDuck_${VERSION}_x86_64.rpm" \
             "MarkDuck_${VERSION}_amd64.deb" "MarkDuck_${VERSION}_x86_64.AppImage" \
             "MarkDuck_${VERSION}_x64-setup.exe"
+          # And those that installed copies ask for.
+          ls latest.json "MarkDuck_${VERSION}_universal.app.tar.gz" "MarkDuck_${VERSION}_x86_64.tar.gz"
           sha256sum MarkDuck_* > SHA256SUMS
           { echo; echo '```'; cat SHA256SUMS; ls -lh | awk 'NR > 1 { print $5, $9 }'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Sizes
@@ -246,7 +267,7 @@ jobs:
         # The limits from docs/performance.md. The AppImage has its own copy of WebKitGTK.
         run: |
           too_big=$(find . -name '*.exe' -size +15M -o -name '*.rpm' -size +15M -o -name '*.deb' -size +15M \
-            -o -name '*.dmg' -size +25M -o -name '*.AppImage' -size +100M)
+            -o -name '*.dmg' -size +25M -o -name '*.tar.gz' -size +25M -o -name '*.AppImage' -size +100M)
           [ -z "$too_big" ] || { echo "::error::over the size limit: $too_big"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:

@@ -1,0 +1,73 @@
+name: Updates
+
+# Lets an older MarkDuck update itself to this one, on all three systems. Takes two
+# builds on each, so it runs by hand: before a release that touches updates, the
+# installers or Tauri.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: ./.github/actions/linux-deps
+        with:
+          extra: file xdg-utils xvfb openbox xdotool imagemagick dbus-x11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: npm ci
+      - uses: ./.github/actions/nfpm
+      - run: node packaging/tests/update.mjs build
+      - run: packaging/tests/update.sh binary
+      - if: ${{ !cancelled() }}
+        run: packaging/tests/update.sh appimage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+      - if: ${{ !cancelled() }}
+        run: sudo --preserve-env=PATH packaging/tests/update.sh deb
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: updates-linux
+          path: packaging/out/tests/update
+          if-no-files-found: ignore
+
+  others:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, kind: macos }
+          - { os: windows-latest, kind: windows }
+    name: ${{ matrix.kind }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: npm ci
+      - run: node packaging/tests/update.mjs build
+      - run: node packaging/tests/update.mjs run ${{ matrix.kind }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: updates-${{ matrix.kind }}
+          path: packaging/out/tests/update
+          if-no-files-found: ignore

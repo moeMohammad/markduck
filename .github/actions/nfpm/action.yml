@@ -1,0 +1,14 @@
+name: nfpm
+description: Packs the .deb and the .rpm
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 2.49.2
+        SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
+      run: |
+        curl -fsSL -o nfpm.tar.gz "https://github.com/goreleaser/nfpm/releases/download/v$VERSION/nfpm_${VERSION}_Linux_x86_64.tar.gz"
+        echo "$SHA256  nfpm.tar.gz" | sha256sum --check
+        sudo tar -xzf nfpm.tar.gz -C /usr/local/bin nfpm
+        rm nfpm.tar.gz

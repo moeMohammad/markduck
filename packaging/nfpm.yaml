@@ -22,7 +22,7 @@ description: |
   Open Markdown files quickly and read them comfortably
   MarkDuck shows a Markdown file as a readable document: GitHub-flavored
   Markdown, highlighted code, math and Mermaid diagrams. It reloads when the
-  file changes and never contacts a server on its own.
+  file changes, and documents never contact a server on their own.
 
 contents:
   - src: ${BINARY}
@@ -52,6 +52,17 @@ contents:
     file_info: { mode: 0644 }
   - src: src-tauri/icons/icon.svg
     dst: /usr/share/icons/hicolor/scalable/apps/markduck.svg
+    file_info: { mode: 0644 }
+  # Tells the app how it was installed, and so how to install an update.
+  - dst: /usr/share/markduck
+    type: dir
+  - src: src-tauri/linux/package/rpm
+    dst: /usr/share/markduck/package
+    packager: rpm
+    file_info: { mode: 0644 }
+  - src: src-tauri/linux/package/deb
+    dst: /usr/share/markduck/package
+    packager: deb
     file_info: { mode: 0644 }
   # Folders of our own have to be listed, or removing the package leaves them.
   - dst: /usr/share/licenses/markduck
