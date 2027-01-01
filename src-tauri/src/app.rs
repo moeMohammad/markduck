@@ -17,13 +17,16 @@ use crate::{
     documents::{Documents, Event, Request, TabId},
     images, ipc, paths,
     store::Store,
-    timing, window,
+    timing,
+    updates::{self, Updates},
+    window,
 };
 
 /// What commands and handlers share.
 pub struct Shared {
     pub documents: Arc<Documents>,
     pub store: Store,
+    pub updates: Updates,
     #[cfg(target_os = "linux")]
     pub integration: Option<crate::appimage::Integration>,
     /// Set once the window may be seen.
@@ -49,6 +52,8 @@ pub fn run(documents: Arc<Documents>) -> tauri::Result<()> {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // Used from Rust only: its commands are not in capabilities/default.json.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             // Its script would open links by itself, past `follow_link`.
             tauri_plugin_opener::Builder::new()
@@ -106,6 +111,7 @@ fn setup(app: &AppHandle, documents: Arc<Documents>) -> tauri::Result<()> {
     app.manage(Shared {
         documents,
         store: Store::open(file.ok()),
+        updates: Updates::new(),
         #[cfg(target_os = "linux")]
         integration: crate::appimage::Integration::current(),
         shown: AtomicBool::new(false),
@@ -140,6 +146,9 @@ fn on_run_event(app: &AppHandle, documents: &Arc<Documents>, event: RunEvent) {
             }
             #[cfg(target_os = "linux")]
             window::leave_clipboard();
+            if app.try_state::<Shared>().is_some() {
+                updates::at_exit(app);
+            }
         }
         _ => {}
     }

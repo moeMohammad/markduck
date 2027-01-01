@@ -34,7 +34,7 @@ All files are on the [latest release page](https://github.com/moeMohammad/markdu
 
 On Linux, prefer the `.rpm` or `.deb`: they are much smaller than the AppImage and use the web engine that your system keeps up to date. They need glibc 2.35 or later, found in Ubuntu 22.04, Debian 12 and anything newer.
 
-MarkDuck does not update itself and does not look for updates. To update, install the new version over the old one.
+MarkDuck [updates itself](docs/updates.md). When a new version is there, the ⋯ menu offers to restart; otherwise it is used from the next start on. With the `.rpm` and `.deb` you click **Install version …**, because the system asks for your password. **Update automatically** in the same menu switches this off. Version 1.0.0 cannot do that yet: install this one over it once.
 
 ### Check the download
 
@@ -139,7 +139,7 @@ On macOS, use `Cmd` instead of `Ctrl`, except for `Ctrl+Tab`. Back and forward a
 
 ## Privacy
 
-MarkDuck has no accounts, no telemetry and no update check, and makes no network requests of its own. Every document is treated as untrusted: scripts in it are removed, and nothing remote is loaded until you click **Load images**. Then only the pictures of that document are fetched, until you close its tab. A click on a web link opens it in your browser.
+MarkDuck has no accounts and no telemetry. It makes one network request of its own: once a day it asks GitHub for a new version, and nothing about you or your documents is sent with that. **Update automatically** in the ⋯ menu switches it off. Every document is treated as untrusted: scripts in it are removed, and nothing remote is loaded until you click **Load images**. Then only the pictures of that document are fetched, until you close its tab. A click on a web link opens it in your browser.
 
 MarkDuck stores the names of recent files, reading positions, the text size and your editor on your own computer. **Clear recent files** in the ⋯ menu deletes the first two. [Where these files are](docs/platforms.md#files-on-disk) and [how documents are kept harmless](docs/security.md) is documented.
 
@@ -153,7 +153,7 @@ npm run tauri dev                    # run it
 npx tauri build                      # build the packages for your system
 ```
 
-On Linux, `npx tauri build` makes only the AppImage. The `.rpm` and `.deb` have [their own script](docs/packaging.md#building-the-packages).
+On Linux, `packaging/install-local.sh` builds MarkDuck and installs it for your user, without a password; `--remove` takes it away again. `npx tauri build` makes only the AppImage. The `.rpm` and `.deb` have [their own script](docs/packaging.md#building-the-packages).
 
 More: [documentation](docs/README.md), [contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md), [what is left to do](TODO.md).
 

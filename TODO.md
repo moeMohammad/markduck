@@ -32,6 +32,7 @@ The app was developed on Fedora 45 with KDE, Wayland and an NVIDIA card. On macO
 
 ### Everywhere
 
+- [ ] An update on a real desktop: macOS, where the system may object to an app that replaces itself, Windows, and the password dialog for `.rpm` and `.deb`
 - [ ] Printing on paper
 - [ ] A screen reader: Orca, VoiceOver, Narrator
 - [ ] Files on network drives, including `Ctrl+R`
@@ -56,6 +57,7 @@ macOS and Windows warn before the first start, because the packages have no paid
 
 Things that work as built, but could be better.
 
+- An update is always the whole package. For the AppImage that is about 85 MB.
 - The interface is in English only.
 - On Windows, a page that dies is not loaded again by itself; WebView2 shows its own error page.
 - The print dialog's preview and result depend on the web engine. Page breaks are requests that it may ignore.
@@ -75,7 +77,6 @@ Not promised. Each has to fit the [principles](docs/product.md#principles).
 - A folder sidebar; search across files
 - Wiki links
 - Reopening the tabs of the last session
-- Updates from within the app
 - Flatpak
 - Reading from standard input
 - MDX

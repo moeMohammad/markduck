@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "dismiss_file_manager_offer",
     "document",
     "follow_link",
+    "install_update",
     "load_remote_images",
     "mark",
     "navigate",
@@ -20,7 +21,9 @@ const COMMANDS: &[&str] = &[
     "quit",
     "ready",
     "reload",
+    "restart",
     "save_position",
+    "set_automatic_updates",
     "set_file_manager",
     "set_text_size",
 ];

@@ -20,6 +20,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 const ICONS = {
   outline: "M3 5h14M3 10h14M3 15h9",
   close: "M5 5l10 10M15 5L5 15",
+  check: "M4.5 10.5l3.5 3.5 7.5-8",
   up: "M5 12.5l5-5 5 5",
   down: "M5 7.5l5 5 5-5",
   // Zero-length strokes with round caps are dots.

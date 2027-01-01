@@ -75,7 +75,8 @@ The result holds the HTML, the outline, the title, the number of blocked remote 
 | `window.rs` | Creates the window; blocks navigation and new windows |
 | `links.rs`, `paths.rs`, `images.rs` | Decide what a link or an image may reach |
 | `editor.rs`, `desktop_entry.rs`, `children.rs` | Pick and start an editor; clean the environment of child processes |
-| `appimage.rs` | Linux: **Add to file manager** |
+| `appimage.rs` | Linux: which AppImage this is, and **Add to file manager** |
+| `updates.rs` | Looks for a new version, installs it, and restarts: [updates.md](updates.md) |
 | `menu.rs` | macOS: the menu bar |
 | `timing.rs` | `MARKDUCK_TIMING`, see [performance.md](performance.md) |
 
@@ -92,7 +93,7 @@ All ways of opening a file end in `Documents::open`. It decides whether the file
 | `align.ts`, `patch.ts`, `sources.ts` | Live reload: which blocks changed, replaced with idiomorph |
 | `scroll.ts`, `history.ts` | Reading position, keeping the text still, back and forward |
 | `find.ts`, `search.ts` | Find |
-| `tabs.ts`, `labels.ts`, `outline.ts`, `menu.ts`, `contextmenu.ts`, `screens.ts`, `toast.ts`, `about.ts` | The parts you see |
+| `tabs.ts`, `labels.ts`, `outline.ts`, `menu.ts`, `updates.ts`, `contextmenu.ts`, `screens.ts`, `toast.ts`, `about.ts` | The parts you see |
 | `commands.ts`, `shortcuts.ts`, `keys.ts` | One list of commands for the menu, the keyboard and the macOS menu bar |
 | `links.ts`, `images.ts`, `copy.ts`, `print.ts`, `textsize.ts` | What their names say |
 | `math.ts`, `mermaid.ts`, `theme.ts` | KaTeX and Mermaid, loaded only when a document needs them |
@@ -107,6 +108,7 @@ Two things happen at the same time: Rust renders the file, and the web engine st
 4. The page calls `ready` and gets the finished documents. Rust waits up to 5 s for the first file and 0.3 s for the rest; a file that is not done by then arrives as an event.
 5. The page puts the text in place and calls `painted`. Rust shows the window.
 6. Math and diagrams are drawn after that.
+7. Three seconds later, at most once a day, `updates.rs` looks for a new version.
 
 If the page has not called `painted` after one second, the window is shown anyway.
 
@@ -126,7 +128,7 @@ A document can need more memory than the web process gets. The web engine then e
 
 [ipc.md](ipc.md#who-owns-what) lists which side owns what.
 
-`store.rs` keeps recent files, reading positions, text size and editor in one JSON file. It writes 0.8 s after a change and when the app quits, first to a temporary file that then replaces the old one. A file that cannot be read is kept as `.bak`, and MarkDuck starts with defaults. Where the file is: [platforms.md](platforms.md#files-on-disk).
+`store.rs` keeps recent files, reading positions, text size, editor and the choice about updates in one JSON file. It writes 0.8 s after a change and when the app quits, first to a temporary file that then replaces the old one. A file that cannot be read is kept as `.bak`, and MarkDuck starts with defaults. Where the file is: [platforms.md](platforms.md#files-on-disk).
 
 ## Dependencies
 
@@ -138,6 +140,7 @@ Why these and not others:
 | syntect, two-face | Highlighting in Rust, so the text arrives finished; two-face adds languages such as TypeScript and TOML |
 | ammonia | A sanitizer that works on a parsed tree like a browser's |
 | notify | File events on all three systems |
+| tauri-plugin-updater | Downloads, checks signatures, and replaces the app on macOS and Windows |
 | KaTeX | Fast, with no `eval` |
 | Mermaid | What GitHub uses. By far the largest part of the page, so it is loaded only for a diagram |
 | idiomorph | Changes a page in place and keeps what did not change |

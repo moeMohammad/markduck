@@ -14,6 +14,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MAX_POSITIONS: usize = 100;
 const MAX_RECENT: usize = 10;
 pub const SHOWN_RECENT: usize = 5;
@@ -50,6 +51,19 @@ pub struct Data {
     positions: Vec<SavedPosition>,
     editor: Option<Editor>,
     file_manager_offer_dismissed: bool,
+    /// Look for updates.
+    updates: bool,
+    /// When that was last done with success, in seconds since 1970.
+    update_checked: u64,
+    found_update: Option<FoundUpdate>,
+}
+
+/// An update that waits for the reader's consent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct FoundUpdate {
+    version: String,
+    /// The version that found it. Any other one has to look for itself.
+    by: String,
 }
 
 impl Default for Data {
@@ -60,6 +74,9 @@ impl Default for Data {
             positions: Vec::new(),
             editor: None,
             file_manager_offer_dismissed: false,
+            updates: true,
+            update_checked: 0,
+            found_update: None,
         }
     }
 }
@@ -122,6 +139,40 @@ impl Data {
 
     pub fn dismiss_offer(&mut self) {
         self.file_manager_offer_dismissed = true;
+    }
+
+    pub fn updates(&self) -> bool {
+        self.updates
+    }
+
+    pub fn set_updates(&mut self, on: bool) {
+        self.updates = on;
+        if on {
+            // Who switches it on wants to know now.
+            self.update_checked = 0;
+        } else {
+            self.found_update = None;
+        }
+    }
+
+    pub fn update_checked(&self) -> u64 {
+        self.update_checked
+    }
+
+    pub fn set_update_checked(&mut self, time: u64) {
+        self.update_checked = time;
+    }
+
+    pub fn found_update(&self) -> Option<&str> {
+        let found = self.found_update.as_ref()?;
+        (found.by == VERSION).then_some(&found.version)
+    }
+
+    pub fn set_found_update(&mut self, version: Option<String>) {
+        self.found_update = version.map(|version| FoundUpdate {
+            version,
+            by: VERSION.into(),
+        });
     }
 
     fn trim(&mut self) {
@@ -321,6 +372,22 @@ mod tests {
         });
         let left: Vec<_> = fs::read_dir(path.parent().unwrap()).unwrap().collect();
         assert_eq!(left.len(), 1, "no temporary file stays behind");
+    }
+
+    #[test]
+    fn a_found_update_is_forgotten_by_the_next_version() {
+        let mut data = Data::default();
+        assert!(data.updates());
+        data.set_update_checked(5);
+        data.set_found_update(Some("9.0.0".into()));
+        assert_eq!(data.found_update(), Some("9.0.0"));
+        data.found_update.as_mut().unwrap().by = "0.0.1".into();
+        assert_eq!(data.found_update(), None);
+        data.set_found_update(Some("9.0.0".into()));
+        data.set_updates(false);
+        assert_eq!(data.found_update(), None);
+        data.set_updates(true);
+        assert_eq!(data.update_checked(), 0);
     }
 
     #[test]

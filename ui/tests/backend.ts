@@ -40,7 +40,7 @@ export async function install(page: Page, scenario: Scenario = {}): Promise<void
       let next = 1;
       const byTab = new Map(documents.map((document) => [document.tab, document]));
       for (const document of documents) files[document.path] ??= document;
-      const settings = { textSize: 100, recent: [], editor: null, fileManager: null, ...scenario.settings };
+      const settings = { textSize: 100, recent: [], editor: null, fileManager: null, updates: null, ...scenario.settings };
       const calls: { command: string; args: any }[] = [];
 
       const emit = (event: string, payload: unknown) => {
@@ -86,6 +86,7 @@ export async function install(page: Page, scenario: Scenario = {}): Promise<void
           byTab.set(tab, document);
           return document;
         },
+        install_update: () => ({ kind: "installed" }),
         open_in_editor: () => ({ kind: "opened" }),
         choose_editor: () => ({ kind: "cancelled" }),
         close_tab: ({ tab }) => void byTab.delete(tab),

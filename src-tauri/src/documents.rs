@@ -461,6 +461,17 @@ impl Documents {
         self.lock().tab(id).map(|tab| tab.path.clone())
     }
 
+    /// The file of every tab, the active one first, as that is the one a launch shows.
+    pub fn open_files(&self) -> Vec<PathBuf> {
+        let state = self.lock();
+        let (mut files, rest): (Vec<_>, Vec<_>) = state
+            .tabs
+            .iter()
+            .partition(|tab| state.active == Some(tab.id));
+        files.extend(rest);
+        files.into_iter().map(|tab| tab.path.clone()).collect()
+    }
+
     pub fn key(&self, id: TabId) -> Option<PathBuf> {
         self.lock().tab(id).map(|tab| tab.key.clone())
     }

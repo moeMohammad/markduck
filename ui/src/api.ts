@@ -68,6 +68,13 @@ export interface Settings {
   editor: string | null;
   /** Linux AppImage only; null everywhere else. */
   fileManager: { registered: boolean; offer: boolean } | null;
+  /** Null for a copy that cannot be updated from within, such as one built from source. */
+  updates: {
+    /** MarkDuck looks for updates by itself. */
+    automatic: boolean;
+    /** `installed`: runs from the next start on. Otherwise `installUpdate` is needed first. */
+    next: { version: string; installed: boolean } | null;
+  } | null;
 }
 
 export interface Startup {
@@ -90,6 +97,8 @@ export type LinkResult =
   | { kind: "failed"; message: string };
 
 export type EditorResult = { kind: "opened" } | { kind: "cancelled" } | { kind: "failed"; message: string };
+
+export type UpdateResult = { kind: "installed" } | { kind: "cancelled" } | { kind: "failed"; message: string };
 
 /** Commands the native macOS menu sends; the same names the ⋯ menu and shortcuts use. */
 export type MenuCommand =
@@ -134,6 +143,11 @@ export const api = {
   /** AppImage only. */
   setFileManager: (registered: boolean) => invoke<void>("set_file_manager", { registered }),
   dismissFileManagerOffer: () => invoke<void>("dismiss_file_manager_offer"),
+  setAutomaticUpdates: (on: boolean) => invoke<void>("set_automatic_updates", { on }),
+  /** Downloads and installs the update in `settings.updates.next`. The system asks for a password. */
+  installUpdate: () => invoke<UpdateResult>("install_update"),
+  /** Quits and starts again with the same files. */
+  restart: () => invoke<void>("restart"),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
   /** Closes the window and quits. */
   quit: () => invoke<void>("quit"),

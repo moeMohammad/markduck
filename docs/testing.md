@@ -106,6 +106,19 @@ The first argument is `fedora:…`, `tumbleweed`, `debian:…`, `ubuntu:…` or 
 
 `packaging/tests/macos.sh` and `windows.ps1` install and remove the app on the computer they run on, and the Windows one also changes registry entries. They are meant for GitHub's runners.
 
+### Updates
+
+`packaging/tests/update.mjs` builds MarkDuck twice, once as version 0.9.0, and lets the old one update itself from a server on the same computer: it waits for the offer in the menu, chooses it, and checks that the new program runs with the same file. Both builds use a throwaway key.
+
+```sh
+node packaging/tests/update.mjs build binary rpm      # the .rpm needs nfpm
+podman run --rm --security-opt label=disable --shm-size=512m -v "$PWD:/w" -w /w markduck-test \
+  packaging/tests/update.sh rpm                       # or binary, deb, appimage
+gh workflow run updates.yml                           # on all three systems
+```
+
+In a container there is nobody to type a password, so `pkexec` is replaced there. The real dialog is a check by hand.
+
 ## Platforms
 
 What has been checked, and how:
@@ -141,4 +154,5 @@ For each system, before a release. [TODO.md](../TODO.md) says which of these hav
 - [ ] Follow a web link, a link to another document and a link to a folder
 - [ ] A second monitor with a different scale
 - [ ] The main actions with a screen reader: VoiceOver, Narrator or Orca
+- [ ] An update from the version before, with the password dialog for `.rpm` and `.deb`
 - [ ] Uninstall: nothing is left in the menus of the file manager

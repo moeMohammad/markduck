@@ -6,6 +6,7 @@ import { shortcutText } from "./keys";
 import { hasOutline, outlineOpen, toggleOutline } from "./outline";
 import { controls, reader } from "./shell";
 import { state, subscribe } from "./state";
+import { installUpdate } from "./updates";
 import { attempt } from "./toast";
 
 const outlineButton = h("button", { type: "button", class: "icon-button", "aria-controls": "outline" }, icon("outline"));
@@ -56,11 +57,35 @@ function fileManagerItem(): HTMLElement | null {
   return button;
 }
 
+/** Waits at the top of the menu and never interrupts reading. */
+function updateItem(): HTMLElement | null {
+  const next = state.settings.updates?.next;
+  if (!next) return null;
+  const label = next.installed ? `Restart to use version ${next.version}` : `Install version ${next.version}`;
+  return h("button", { type: "button", role: "menuitem", tabindex: "-1", class: "update", onclick: () => {
+    closeMenu();
+    void (next.installed ? attempt(api.restart()) : installUpdate(next.version));
+  } }, label);
+}
+
+function automaticUpdatesItem(): HTMLElement | null {
+  const { updates } = state.settings;
+  if (!updates) return null;
+  const { automatic } = updates;
+  return h("button", { type: "button", role: "menuitemcheckbox", tabindex: "-1", "aria-checked": String(automatic),
+    onclick: () => {
+      closeMenu();
+      void attempt(api.setAutomaticUpdates(!automatic));
+    } }, h("span", {}, "Update automatically"), automatic && icon("check"));
+}
+
 const separator = () => h("div", { role: "separator" });
 
 function build(): void {
   menu.replaceChildren(
     ...[
+      updateItem(),
+      updateItem() && separator(),
       item("Open", "open"),
       item("Find", "find"),
       item("Print", "print"),
@@ -72,12 +97,13 @@ function build(): void {
       separator(),
       item("Clear recent files", "clear_recent"),
       fileManagerItem(),
+      automaticUpdatesItem(),
       item("About", "about"),
     ].filter((node) => node !== null),
   );
 }
 
-const items = () => [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const items = () => [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
 
 function openMenu(): void {
   build();
@@ -124,6 +150,9 @@ let pointerNear = false;
 function update(): void {
   const forced = menuOpen() || findOpen() || outlineOpen() || pointerNear || reader.scrollTop <= 4;
   controls.classList.toggle("is-away", away && !forced);
+  const waiting = !!state.settings.updates?.next;
+  menuButton.classList.toggle("has-update", waiting);
+  menuButton.setAttribute("aria-label", waiting ? "Menu, update available" : "Menu");
   outlineButton.hidden = !hasOutline();
   const open = outlineOpen();
   outlineButton.setAttribute("aria-expanded", String(open));

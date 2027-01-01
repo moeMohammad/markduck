@@ -26,6 +26,31 @@ test("the menu holds exactly what it should, and works from the keyboard", async
   await expect(menu).toBeHidden();
 });
 
+test("an update waits in the menu and can be switched off", async ({ start }) => {
+  const next = { version: "9.1.0", installed: true };
+  const settings = { textSize: 100, recent: [], editor: null, fileManager: null };
+  const page = await start({ documents: [readme], settings: { updates: { automatic: true, next: null } } });
+  await expect(control(page, "Menu")).not.toHaveClass(/has-update/);
+  await emit(page, "settings_changed", { ...settings, updates: { automatic: true, next } });
+  // Nothing but the dot: no toast, no dialog, nothing that moves the text.
+  await expect(page.locator("#toast")).toBeHidden();
+  await control(page, "Menu, update available").click();
+  await expect(page.getByRole("menuitem").first()).toHaveText("Restart to use version 9.1.0");
+  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await calls(page, "restart")).toHaveLength(1);
+
+  await emit(page, "settings_changed", { ...settings, updates: { automatic: true, next: { ...next, installed: false } } });
+  await control(page, "Menu, update available").click();
+  await page.getByRole("menuitem", { name: "Install version 9.1.0" }).click();
+  await expect(page.locator("#toast")).toHaveText("Version 9.1.0 is installed. It runs from the next start on.");
+  expect(await calls(page, "install_update")).toHaveLength(1);
+
+  await control(page, "Menu, update available").click();
+  await page.getByRole("menuitemcheckbox", { name: "Update automatically", checked: true }).click();
+  expect((await calls(page, "set_automatic_updates"))[0]!.args).toEqual({ on: false });
+});
+
 test("macOS writes its shortcuts its own way", async ({ start }) => {
   const page = await start({ documents: [readme], platform: "macos" });
   await control(page, "Menu").click();
@@ -200,7 +225,7 @@ test("the empty screen: open, recent files, the offer", async ({ start }) => {
   const commands = await calls(page);
   expect(commands.find((call) => call.command === "open_paths")!.args.paths).toEqual(["/home/me/1/n1.md"]);
   expect(commands.map((call) => call.command)).toEqual(expect.arrayContaining(["open_dialog", "dismiss_file_manager_offer"]));
-  await emit(page, "settings_changed", { textSize: 100, recent: [], editor: null, fileManager: null });
+  await emit(page, "settings_changed", { textSize: 100, recent: [], editor: null, fileManager: null, updates: null });
   await expect(page.locator(".recent")).toBeHidden();
 });
 

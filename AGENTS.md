@@ -21,6 +21,7 @@ MarkDuck is a desktop Markdown reader for macOS, Linux and Windows: Tauri 2, a R
 | Anything a document can contain, links, images, CSP, capabilities | [security.md](docs/security.md) |
 | A command, an event, or HTML classes and ids | [ipc.md](docs/ipc.md) |
 | Startup, live reload, tabs, stored state | [architecture.md](docs/architecture.md) |
+| Updates, `latest.json`, package names, the signing key | [updates.md](docs/updates.md) |
 | Behaviour a user can see | [product.md](docs/product.md) |
 | CSS, colours, texts of messages | [design.md](docs/design.md) |
 | Something that behaves oddly in one engine | [web-engines.md](docs/web-engines.md) |
@@ -49,14 +50,30 @@ UI_CHANNEL=chrome MARKDUCK_RENDER=target/debug/examples/render npx playwright te
 cargo build -p markduck --profile fast --features custom-protocol && e2e/run.sh
 ```
 
-`e2e/run.sh` needs tools that may be missing; [testing.md](docs/testing.md#the-real-app) has a container for it. Without `UI_CHANNEL`, Playwright uses the browsers it downloads. Say which of these you did not run.
+`e2e/run.sh` needs tools that may be missing; [testing.md](docs/testing.md#the-real-app) has a container for it. After a change to updates or packages, also run [the update test](docs/testing.md#updates). Without `UI_CHANNEL`, Playwright uses the browsers it downloads. Say which of these you did not run.
 
 After an intended change of the HTML output: `INSTA_UPDATE=always cargo test -p markduck-core --test snapshots`, then read the diff of the snapshots.
+
+## Install after every change
+
+When you have changed the app and the checks above pass, build it and install it on this machine, without being asked:
+
+```sh
+packaging/install-local.sh
+```
+
+- This is the last step of every task that changes `crates/`, `src-tauri/`, `ui/src/` or a dependency. Changes that only touch docs, tests or CI do not need it.
+- It builds the working tree, installs to `~/.local` for the current user and needs no password. Do not use `sudo`, and do not install the `.rpm` next to it.
+- If a check fails, do not install. Say so, and leave the version that works in place.
+- Do not start or close MarkDuck for the user. A window that is open keeps the old version until it is closed; the script says when that is the case.
+- Tell the user in one line what you installed. `~/.local/bin/markduck --version` shows the version.
+- On macOS and Windows the script stops. There, build with `npx tauri build` and name the package that came out.
+- The installed copy updates itself when a release with a higher version appears, and then no longer contains unreleased work. Run the script again in that case.
 
 ## Hard rules
 
 1. **Sanitizing is the last step.** Nothing may change the HTML between `sanitize.rs` and the page. New markup needs an entry in the allowlist and a test.
-2. **No new network access.** No update check, no telemetry, no font or library from the internet. Nothing remote loads before **Load images**.
+2. **No new network access.** The only request of its own is the one for updates ([updates.md](docs/updates.md)), made by Rust and never by a document. No telemetry, no font or library from the internet. Nothing remote loads before **Load images**.
 3. **The page gets no new powers.** No file, shell or network plugin in `capabilities/default.json`. Decisions about paths and links are made in Rust.
 4. **Never weaken the CSP.** No `unsafe-eval`, no `unsafe-inline` for scripts, no further remote sources, no `dangerousDisableAssetCspModification` for `script-src`.
 5. **The contract has two sides.** Change `ui/src/api.ts` and `src-tauri/src/ipc.rs` together. A new command also goes into `src-tauri/build.rs` and `capabilities/default.json`.
@@ -64,7 +81,8 @@ After an intended change of the HTML output: `INSTA_UPDATE=always cargo test -p 
 7. **No UI framework**, and no new dependency without a reason. After any change of a dependency run `node packaging/notices.mjs`.
 8. **Never make MarkDuck the default application** for a file type, on any system.
 9. **Never touch a network path** (`\\server\share`) that a document names, not even to check whether it exists.
-10. **Do not tag, publish, push or change GitHub settings** unless you are asked to. Do not change the version by hand; `packaging/set-version.mjs` does it.
+10. **Never break updates.** The public key, the address of `latest.json` and the names of its entries are in every installed copy. Never commit, print or replace the private key.
+11. **Do not tag, publish, push or change GitHub settings** unless you are asked to. Do not change the version by hand; `packaging/set-version.mjs` does it.
 
 A new way to attack belongs in `fixtures/hostile/` first, and is fixed after that.
 
@@ -85,6 +103,7 @@ A new way to attack belongs in `fixtures/hostile/` first, and is fixed after tha
 - Do not use Tauri's `fileAssociations`: it takes over the default on Windows.
 - Rust panics must unwind (`panic = "unwind"`), because one bad document must not end the app.
 - Programs started from the AppImage must go through `children.rs`, or they load its libraries.
+- `APPIMAGE` is inherited by everything started from another AppImage. Ask `appimage::current()`, not the variable.
 - `CHANGELOG.md` is read by `packaging/release-notes.mjs`. Keep the `## [x.y.z]` headings and the links at the end.
 
 ## Conventions

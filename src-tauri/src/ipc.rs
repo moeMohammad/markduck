@@ -15,7 +15,9 @@ use crate::{
     links::{self, Follow},
     paths,
     store::{Editor, Position},
-    timing, window,
+    timing,
+    updates::{self, Next, Outcome},
+    window,
 };
 
 /// A rejection, which the contract reserves for bugs in the UI.
@@ -31,6 +33,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         dismiss_file_manager_offer,
         document,
         follow_link,
+        install_update,
         load_remote_images,
         mark,
         navigate,
@@ -42,7 +45,9 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         quit,
         ready,
         reload,
+        restart,
         save_position,
+        set_automatic_updates,
         set_file_manager,
         set_text_size,
     ]
@@ -65,11 +70,19 @@ pub struct FileManager {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UpdateSettings {
+    automatic: bool,
+    next: Option<Next>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Settings {
     text_size: u32,
     recent: Vec<RecentFile>,
     editor: Option<String>,
     file_manager: Option<FileManager>,
+    updates: Option<UpdateSettings>,
 }
 
 #[derive(Serialize)]
@@ -120,6 +133,10 @@ fn settings(shared: &Shared) -> Settings {
             registered,
             offer: !registered && !data.offer_dismissed(),
         }),
+        updates: shared.updates.possible().then(|| UpdateSettings {
+            automatic: data.updates(),
+            next: shared.updates.next(data.found_update()),
+        }),
     })
 }
 
@@ -164,6 +181,7 @@ fn ready(shared: State<Shared>) -> Startup {
 fn painted(app: AppHandle) {
     timing::mark("painted");
     window::show(&app);
+    updates::start(&app);
 }
 
 #[command]
@@ -436,6 +454,24 @@ fn set_file_manager(app: AppHandle, registered: bool) -> Reply<()> {
 fn dismiss_file_manager_offer(app: AppHandle, shared: State<Shared>) {
     shared.store.change(|data| data.dismiss_offer());
     settings_changed(&app);
+}
+
+#[command]
+fn set_automatic_updates(app: AppHandle, on: bool) {
+    updates::set_automatic(&app, on);
+}
+
+#[command]
+async fn install_update(app: AppHandle) -> Reply<Outcome> {
+    // It waits for the network and for a password.
+    tauri::async_runtime::spawn_blocking(move || updates::install_found(&app))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[command]
+fn restart(app: AppHandle) {
+    updates::restart(&app);
 }
 
 #[command]

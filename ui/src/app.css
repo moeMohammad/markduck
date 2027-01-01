@@ -104,6 +104,22 @@ button {
   background: none;
 }
 
+/* A quiet sign that the menu has something new. */
+.icon-button.has-update {
+  position: relative;
+}
+
+.icon-button.has-update::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .button {
   padding: 7px 18px;
   border: 1px solid var(--line-strong);
@@ -401,7 +417,7 @@ button {
   min-width: 180px;
 }
 
-[role="menuitem"] {
+[role^="menuitem"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -412,16 +428,16 @@ button {
   text-align: start;
 }
 
-[role="menuitem"]:hover,
-[role="menuitem"]:focus-visible {
+[role^="menuitem"]:hover,
+[role^="menuitem"]:focus-visible {
   background: var(--hover);
 }
 
-[role="menuitem"]:focus-visible {
+[role^="menuitem"]:focus-visible {
   outline-offset: -2px;
 }
 
-[role="menuitem"][aria-disabled] {
+[role^="menuitem"][aria-disabled] {
   color: var(--muted);
   opacity: 0.6;
   background: none;
@@ -449,7 +465,7 @@ button {
   flex: 1;
 }
 
-.text-size [role="menuitem"] {
+.text-size [role^="menuitem"] {
   justify-content: center;
   width: 34px;
   padding: 4px 0;

@@ -18,6 +18,25 @@ pub struct Integration {
     data: PathBuf,
 }
 
+/// The AppImage that this program runs from.
+pub fn current() -> Option<PathBuf> {
+    image_of(
+        &std::env::current_exe().ok()?,
+        std::env::var_os("APPDIR")?.as_ref(),
+        std::env::var_os("APPIMAGE")?.into(),
+    )
+}
+
+/// The variables alone prove nothing: a terminal inside another AppImage hands its
+/// own on to everything that is started from it.
+fn image_of(program: &Path, mounted: &Path, image: PathBuf) -> Option<PathBuf> {
+    let inside = program
+        .canonicalize()
+        .ok()?
+        .starts_with(mounted.canonicalize().ok()?);
+    (inside && image.is_absolute()).then_some(image)
+}
+
 impl Integration {
     /// `None` when this is not an AppImage.
     pub fn current() -> Option<Self> {
@@ -27,7 +46,7 @@ impl Integration {
                 .filter(|path| path.is_absolute())
         };
         Some(Self {
-            image: absolute("APPIMAGE")?,
+            image: current()?,
             data: absolute("XDG_DATA_HOME")
                 .or_else(|| Some(absolute("HOME")?.join(".local/share")))?,
         })
@@ -106,6 +125,22 @@ fn entry_text(image: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_appimage_is_not_taken_for_ours() {
+        let dir = tempfile::tempdir().unwrap();
+        let [ours, theirs] = ["ours", "theirs"].map(|name| {
+            let folder = dir.path().join(name);
+            fs::create_dir(&folder).unwrap();
+            folder
+        });
+        let program = ours.join("markduck");
+        fs::write(&program, "").unwrap();
+        let image = || PathBuf::from("/a.AppImage");
+        assert_eq!(image_of(&program, &ours, image()), Some(image()));
+        assert_eq!(image_of(&program, &theirs, image()), None);
+        assert_eq!(image_of(&program, &ours, "a.AppImage".into()), None);
+    }
 
     #[test]
     fn registers_moves_and_unregisters() {

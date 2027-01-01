@@ -19,6 +19,7 @@ mod menu;
 mod paths;
 mod store;
 mod timing;
+mod updates;
 mod watcher;
 mod window;
 

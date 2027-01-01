@@ -19,6 +19,7 @@ To install and use MarkDuck, start with the [README](../README.md) and, if somet
 **Working on it**
 
 - [Development](development.md): setup, commands, conventions
+- [Updates](updates.md): how installed copies get new versions, and the signing key
 - [Testing](testing.md): every layer, what has been tested where, and the manual checks
 - [Versions and dependencies](versioning.md): what a version number means, and how to upgrade
 - [Packaging](packaging.md): formats, file types, notices

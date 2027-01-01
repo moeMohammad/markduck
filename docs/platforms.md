@@ -16,7 +16,7 @@ How MarkDuck fits into each system, and what is different there. Differences bet
 
 ## Files on disk
 
-MarkDuck stores one file of its own, `state.json`: recent files, reading positions, text size and editor. A second one, `.window-state.json`, holds the size and position of the window. The identifier of the app, `io.github.moemohammad.markduck`, is written as `<id>` here:
+MarkDuck stores one file of its own, `state.json`: recent files, reading positions, text size, editor and when it last looked for updates. A second one, `.window-state.json`, holds the size and position of the window. The identifier of the app, `io.github.moemohammad.markduck`, is written as `<id>` here:
 
 | System | `state.json` | `.window-state.json` |
 |---|---|---|
@@ -39,6 +39,7 @@ MarkDuck offers itself for Markdown and never writes a setting that makes it the
 ## Linux
 
 - **One running instance.** `forward.rs` asks over D-Bus whether MarkDuck is running, before GTK is loaded. The second launch is then over almost at once. It passes on the activation token of Wayland, without which the window could not come to the front.
+- **Updates** replace the AppImage, or the program in `~/.local/bin`, by themselves. The `.rpm` and `.deb` need your password: [updates.md](updates.md).
 - **App id.** The program name, the desktop file and `StartupWMClass` are all `markduck`. If they differ, KDE shows no icon.
 - **File watching** uses inotify, which has a limit on watched folders. When it is reached, live reload stops for that folder; see [troubleshooting](troubleshooting.md#a-file-does-not-reload).
 - **Editors in a terminal.** Desktop entries with `Terminal=true` are started in the first terminal that is found from a list in `editor.rs`.

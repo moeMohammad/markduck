@@ -14,6 +14,8 @@ MarkDuck follows [Semantic Versioning](https://semver.org). It has no API, so th
 
 `state.json` stays readable in both directions: new fields have defaults, and unknown ones are ignored.
 
+Installed copies [update](updates.md) to every version that is published as the latest, major ones included.
+
 ## One source of the version
 
 The version is written in the root `Cargo.toml`. `tauri.conf.json` must not name one, so that Tauri takes it from there. The copies in `Cargo.lock`, `package.json`, `package-lock.json` and the AppStream file are kept in step by a script:
@@ -32,7 +34,7 @@ The download names in `README.md` also contain the version. They are changed by 
 - Check what it adds to the size of the package, against the [budgets](performance.md#targets-and-measurements).
 - Stable versions only.
 - `Cargo.lock` and `package-lock.json` are committed. CI and releases use exactly what they say.
-- Everything ships inside the app. Nothing is loaded from the internet at run time.
+- Everything ships inside the app. Nothing is loaded from the internet at run time, apart from [updates](updates.md) of the whole app.
 - After any change: `node packaging/notices.mjs`.
 
 There is no bot for updates. Look for them by hand, before a release at the latest:

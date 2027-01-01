@@ -6,7 +6,7 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 
 Every document is untrusted, wherever it came from. Opening one must never run code, contact a server, or change anything on the computer.
 
-MarkDuck makes no network requests of its own, not even to look for updates. The network is used in two cases, both started by the user: **Load images** fetches the pictures of one document, and a click on a web link hands the address to the browser.
+MarkDuck makes one network request of its own: once a day it looks for a [new version](updates.md), which can be switched off and has nothing to do with the open documents. Apart from that the network is used in two cases, both started by the user: **Load images** fetches the pictures of one document, and a click on a web link hands the address to the browser.
 
 ## What an attacker may try
 
@@ -18,6 +18,7 @@ MarkDuck makes no network requests of its own, not even to look for updates. The
 | Imitate the app, for example with a fake dialog | No styles, no classes except MarkDuck's own, no landmarks such as `<nav>` |
 | Launch a program through a link | A local file that is not Markdown is shown in the file manager and never started |
 | Hide where a link goes | The real destination is shown, with look-alike letters written out. Tooltips from the document exist only on pictures and `<abbr>`, and not inside links |
+| Put a manipulated update in place of a real one | Every update must carry a signature made with our key, for exactly the version it claims to be: [updates.md](updates.md#why-it-can-be-trusted) |
 | Freeze the app | Limits on size, nesting, time, diagrams and formulas, listed in [product.md](product.md#limits). If the page dies all the same, it is loaded again without that document |
 
 Someone who can already change files or run programs as the user is outside this model. So is a hole in the web engine itself, although the layers below leave a document little to attack it with.
@@ -40,7 +41,7 @@ Someone who can already change files or run programs as the user is outside this
 
 ### 3. The app
 
-- The page may call MarkDuck's own commands and listen to its events, nothing else (`capabilities/default.json`). It has no access to files, the shell or the network.
+- The page may call MarkDuck's own commands and listen to its events, nothing else (`capabilities/default.json`). It has no access to files, the shell, the network or the updater; it may only ask Rust to install the update that Rust has found.
 - Commands that take a path accept only paths that Rust has handed out before.
 - Local images go through one handler (`images.rs`). It serves regular files that begin like a known picture format, with `nosniff`, and SVG with a policy that forbids everything. Network and device paths are refused, and so are symbolic links that lead to another machine or into an automatic mount (`/net`, `/afs`), because pictures load without a click. A document that is itself on a network share may show pictures from that same share.
 - Web and mail addresses are parsed and written anew before the browser or mail program gets them, so that they mean what was shown. Of the fields of a `mailto:` link only recipients, subject and text are kept.
@@ -61,7 +62,7 @@ The third test runs on Linux only. A new way to get something through belongs in
 
 - A document can show any picture on the computer that the user may read. It cannot send it anywhere.
 - After **Load images**, the servers of these pictures see the request, as with any web page.
-- The packages are [not signed](packaging.md#signing). `SHA256SUMS` protects against a broken download, not against someone who controls the release page.
-- The AppImage carries its own WebKitGTK. Security fixes for it arrive only with a new MarkDuck release. The `.rpm`, `.deb`, macOS and Windows versions use the web engine that the system updates.
+- The packages are [not signed](packaging.md#signing). `SHA256SUMS` protects against a broken download, not against someone who controls the release page. That concerns the first installation only; updates have a signature of their own.
+- The AppImage carries its own WebKitGTK. Security fixes for it arrive only with a new MarkDuck release, which it then installs by itself. The `.rpm`, `.deb`, macOS and Windows versions use the web engine that the system updates.
 - The Windows installer downloads the WebView2 runtime from Microsoft if it is missing.
-- With `TAURI_WEBVIEW_AUTOMATION` set, which only the tests do, the session is not private.
+- With `TAURI_WEBVIEW_AUTOMATION` set, which only the tests do, the session is not private, and MarkDuck does not look for updates.

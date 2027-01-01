@@ -4,6 +4,17 @@ All notable changes to MarkDuck. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **MarkDuck keeps itself up to date.** Once a day it looks for a new version and installs it quietly. When one is there, ⋯ shows a small dot, and the menu offers to restart with the same files open. With the `.rpm` and `.deb`, choose **Install version …** there; the system asks for your password.
+- Every update is checked against a signature before it is installed.
+- **Update automatically** in the ⋯ menu switches this off. MarkDuck then contacts no server on its own, as before.
+- On Linux, `packaging/install-local.sh` builds MarkDuck from source and installs it for your user, without a password.
+
+### Good to know
+
+- Version 1.0.0 cannot update itself. Install this version over it once.
+
 ## [1.0.0] - 2027-01-01
 
 The first version. MarkDuck opens Markdown files quickly and shows them in a quiet window that is pleasant to read, on macOS, Windows and Linux.

@@ -8,6 +8,8 @@
 | `MarkDuck_<version>_amd64.deb` | nfpm | `/usr/bin/markduck` |
 | `MarkDuck_<version>_x86_64.AppImage` | Tauri | nowhere |
 
+Two more files and `latest.json` are there for [updates](updates.md): `MarkDuck_<version>_universal.app.tar.gz`, the macOS app, and `MarkDuck_<version>_x86_64.tar.gz`, the plain Linux program.
+
 Configuration: `src-tauri/tauri.conf.json` with one more file per system, `packaging/nfpm.yaml`, `src-tauri/macos/Info.plist`, `src-tauri/windows/hooks.nsh` and `src-tauri/linux/`.
 
 ## Building the packages
@@ -16,7 +18,7 @@ Configuration: `src-tauri/tauri.conf.json` with one more file per system, `packa
 npm ci
 npx tauri build                                       # macOS: .app and .dmg for this processor. Windows: installer
 npx tauri build --target universal-apple-darwin       # macOS: both processors, as published
-packaging/build-linux.sh                              # Linux: .deb, .rpm and AppImage
+packaging/build-linux.sh                              # Linux: .deb, .rpm, plain program and AppImage
 packaging/build-linux.sh deb rpm                      # Linux: only these
 ```
 
@@ -27,6 +29,15 @@ BINARY=target/fast/markduck packaging/build-linux.sh deb rpm
 ```
 
 The results are in `packaging/out/`, which git ignores. Packages built on a new distribution need its glibc. The published ones are built on Ubuntu 22.04, the oldest system with WebKitGTK 4.1.
+
+### Installing your own build
+
+```sh
+packaging/install-local.sh                            # Linux: build, and install to ~/.local
+packaging/install-local.sh --remove
+```
+
+It needs no password and can replace a MarkDuck that is running. It uses the `fast` profile, which builds in well under a minute after the first time but makes a larger program than the published one. The copy updates itself to the next release.
 
 How the packages are tested: [testing.md](testing.md#the-packages).
 
@@ -59,8 +70,8 @@ node packaging/notices.mjs            # write it
 node packaging/notices.mjs --check    # is it up to date?
 ```
 
-CI does not run the check yet, so it is up to whoever changes a dependency.
+CI runs the check.
 
 ## Signing
 
-The packages are not signed with a paid certificate, so macOS and Windows warn at the first start. The macOS app has an ad-hoc signature (`"signingIdentity": "-"`), without which Apple silicon would not run it at all. The `.rpm` and `.deb` have no signature either.
+The packages are not signed with a paid certificate, so macOS and Windows warn at the first start. The macOS app has an ad-hoc signature (`"signingIdentity": "-"`), without which Apple silicon would not run it at all. The `.rpm` and `.deb` have no signature either. This is about the first installation; updates are [signed with a key of our own](updates.md#why-it-can-be-trusted).

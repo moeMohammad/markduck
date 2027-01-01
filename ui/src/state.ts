@@ -27,7 +27,7 @@ export interface Tab {
 export const state = {
   platform: "linux" as Startup["platform"],
   version: "",
-  settings: { textSize: 100, recent: [], editor: null, fileManager: null } as Settings,
+  settings: { textSize: 100, recent: [], editor: null, fileManager: null, updates: null } as Settings,
   /** In the order of the strip. */
   tabs: [] as Tab[],
   active: null as Tab | null,

@@ -16,8 +16,9 @@
 |---|---|
 | Which tabs exist, their path, content and remote-image permission | Rust |
 | Tab order, the active tab, back/forward history, scroll position while open | UI |
-| Recent files, saved positions, text size, editor | Rust, in one JSON file |
+| Recent files, saved positions, text size, editor, whether to look for updates | Rust, in one JSON file |
 | Whether a path may be opened | Rust |
+| Which update exists, and how it is installed | Rust. The UI only shows `settings.updates` |
 
 `open_paths` and `navigate` accept only paths that Rust has already handed to the UI: recent files and documents opened in this session. A compromised page therefore cannot read arbitrary files through them. Drops, dialogs, arguments and "opened" events never pass through the UI.
 
@@ -45,6 +46,10 @@
 ## Local images
 
 Local images are requested through the `mdimg` scheme: `mdimg://localhost/<tab>/<encoded path>` on macOS and Linux, `http://mdimg.localhost/<tab>/<encoded path>` on Windows. Slashes in the path are encoded as well, or the web engine would resolve `../` itself. `?v=<time of the last change>` makes a changed picture load again. The handler in Rust resolves the path against the tab's document, refuses network paths, and returns only known image types.
+
+## Updates
+
+`settings.updates` is null for a copy that cannot update itself; the menu then has no entry for it. `next` arrives with a `settings_changed` event, often long after the start. `install_update` takes as long as the download and the question for a password, and does not reject when that fails or is cancelled. `restart` closes the window, so nothing after it runs. How it works: [updates.md](updates.md).
 
 ## Showing the window
 

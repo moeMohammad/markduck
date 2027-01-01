@@ -16,6 +16,7 @@
     "allow-dismiss-file-manager-offer",
     "allow-document",
     "allow-follow-link",
+    "allow-install-update",
     "allow-load-remote-images",
     "allow-mark",
     "allow-navigate",
@@ -27,7 +28,9 @@
     "allow-quit",
     "allow-ready",
     "allow-reload",
+    "allow-restart",
     "allow-save-position",
+    "allow-set-automatic-updates",
     "allow-set-file-manager",
     "allow-set-text-size"
   ]

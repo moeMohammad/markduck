@@ -10,7 +10,7 @@ Include the version of MarkDuck, your system, and a document that shows the prob
 
 ## Which versions get fixes
 
-Only the latest one. MarkDuck does not update itself, so look at the [releases](https://github.com/moeMohammad/markduck/releases) from time to time.
+Only the latest one. MarkDuck [updates itself](docs/updates.md), except for version 1.0.0 and copies where that is switched off.
 
 ## How it works
 
